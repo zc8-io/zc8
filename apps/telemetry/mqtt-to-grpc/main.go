@@ -138,7 +138,7 @@ func initMQTTClient(mqttChan chan<- MQTTMessage) MQTT.Client {
 	mqttBroker := "tcp://mqtt.example.com:1883"
 
 	clientID := fmt.Sprintf("parse-lns-sub-%s", id)
-	topic := "zc8/+/+/+/+/+/+/+"
+	topic := "device/+/telemetry"
 
 	opts := MQTT.NewClientOptions()
 	opts.AddBroker(mqttBroker)
