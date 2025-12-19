@@ -1,8 +1,12 @@
 module github.com/rogeriocassares/zc8/apps/telemetry/mqtt-to-grpc
 
-go 1.25.4
+go 1.25.5
 
-require google.golang.org/grpc v1.77.0
+require (
+	github.com/google/uuid v1.6.0
+	github.com/rogeriocassares/zc8/packages/proto v0.0.0-20251217223456-fbc10b61b6c1
+	google.golang.org/grpc v1.77.0
+)
 
 require (
 	github.com/gorilla/websocket v1.5.3 // indirect
