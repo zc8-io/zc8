@@ -9,8 +9,10 @@ import (
 )
 
 func init() {
-	// vendor/transport/direction
-	parser.RegisterParser("milesight/uplink", ParseMilesightLoraUplink)
+	// vendor/model/direction
+	parser.RegisterParser("milesight/em300_di/uplink", ParseMilesightUplink)
+	parser.RegisterParser("milesight/em500_swl/uplink", ParseMilesightUplink)
+	parser.RegisterParser("milesight/ws101/uplink", ParseMilesightUplink)
 
 }
 
@@ -31,7 +33,7 @@ const (
 	ReadSensorStatusOutOfRange                               // 2
 )
 
-func ParseMilesightLoraUplink(payload []byte) (*util.ParsedData, error) {
+func ParseMilesightUplink(payload []byte, model string) (*util.ParsedData, error) {
 	dp := &util.ParsedData{
 		Name:   "",
 		Fields: make(map[string]interface{}),
