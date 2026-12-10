@@ -29,7 +29,9 @@ const settingsQuery = queryOptions({
   },
 });
 
-const GROUPS = ["general", "mail", "maps", "nats", "monitoring", "dji", "ocpp", "media", "billing"] as const;
+// The page's order; a group the catalog (apps/api src/settings/catalog.ts) adds later is shown after these,
+// never hidden (sites.releaseKeys was unreachable while "sites" was missing here).
+const GROUPS = ["general", "mail", "maps", "nats", "monitoring", "dji", "ocpp", "media", "billing", "sites", "lake", "auth"];
 const input = "rounded border bg-background px-2 py-1.5 text-sm";
 
 export function PlatformSettings() {
@@ -56,12 +58,12 @@ export function PlatformSettings() {
   return (
     <section className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{t("settings.help")}</p>
-      {GROUPS.map((g) => {
+      {[...GROUPS, ...new Set(data.settings.map((s) => s.group).filter((g) => !GROUPS.includes(g)))].map((g) => {
         const rows = data.settings.filter((s) => s.group === g);
         if (!rows.length) return null;
         return (
           <div key={g} className="rounded-xl border bg-card p-4 shadow-xs">
-            <h2 className="mb-3 font-semibold">{t(`settings.group.${g}`)}</h2>
+            <h2 className="mb-3 font-semibold">{t(`settings.group.${g}` as Parameters<typeof t>[0])}</h2>
             <div className="flex flex-col gap-3">
               {rows.map((s) => {
                 const pending = s.key in values;
