@@ -1,0 +1,72 @@
+# Internal TLS for NATS, issued and renewed by cert-manager (already installed for CNPG/Barman).
+#   kubectl apply -f 02-tls.yaml
+#   kubectl -n nats get certificate        # READY: True
+#
+#   selfsigned ClusterIssuer ─▶ nats-ca (10y CA) ─▶ Issuer nats-ca-issuer ─▶ nats-server-tls
+#
+# nats-server-tls is used for the routes between servers (6222, mutual TLS) and, on the
+# client port (4222, TLS-first), for in-cluster clients that connect by the Service name
+# (tls://nats.nats.svc:4222, trusting ConfigMap nats-ca). Port 4222 also holds the public
+# *.${DOMAIN} certificate (Secret nats-public-tls); NATS picks one by SNI (README §6).
+# Devices reach 4222 through Kong's TLS passthrough and get the public certificate.
+# Renewal: cert-manager rewrites the Secret, the chart's reloader sidecar sees the file
+# change and NATS reloads the certificate without restarting.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned-bootstrap
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: nats-ca
+  namespace: nats
+spec:
+  isCA: true
+  commonName: zc8-nats-ca
+  secretName: nats-ca
+  duration: 87600h          # 10 years
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: selfsigned-bootstrap
+    kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: nats-ca-issuer
+  namespace: nats
+spec:
+  ca:
+    secretName: nats-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: nats-server-tls
+  namespace: nats
+spec:
+  secretName: nats-server-tls       # contains tls.crt, tls.key and ca.crt
+  duration: 2160h                   # 90 days
+  renewBefore: 720h                 # renew 30 days before expiry
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages: [server auth, client auth]   # client auth: servers verify each other on routes
+  dnsNames:
+    - nats
+    - nats.nats
+    - nats.nats.svc
+    - nats.nats.svc.cluster.local
+    - "*.nats-headless"
+    - "*.nats-headless.nats"
+    - "*.nats-headless.nats.svc"
+    - "*.nats-headless.nats.svc.cluster.local"
+  issuerRef:
+    name: nats-ca-issuer
+    kind: Issuer

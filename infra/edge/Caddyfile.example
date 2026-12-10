@@ -1,0 +1,31 @@
+# zc8 edge for white-label domains (apps/docs/src/content/docs/engineering/decisions.md D17). Example, not wired into
+# compose: the platform's own hosts keep whatever ingress they have today; this is the piece that
+# serves *custom* org hostnames with automatic certificates.
+#
+# How a domain goes live:
+#   1. org admin adds iot.example.edu.br in Administração > Domínios
+#   2. they publish  TXT _zc8-verify.iot.example.edu.br "zc8-verify=<token>"
+#                    CNAME iot.example.edu.br -> edge.zc8.io   (DOMAIN_CNAME_TARGET on the API)
+#   3. "Verificar" -> apps/api checks the TXT, sets verified_at
+#   4. first HTTPS request -> Caddy asks /api/domains/tls-ask?domain=... -> 200 -> issues the cert
+# Unverified hosts get 404 from `ask`, so nobody can make the edge request certificates for
+# arbitrary names pointed at it.
+{
+	on_demand_tls {
+		ask http://api:3333/api/domains/tls-ask
+	}
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	# Same origin for the API on every host: first-party session cookies, no cross-site calls.
+	# The API trusts verified hosts as browser origins (apps/api/src/domains/origins.ts).
+	handle /api/* {
+		reverse_proxy api:3333
+	}
+	handle {
+		reverse_proxy web:80
+	}
+}

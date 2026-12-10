@@ -1,0 +1,81 @@
+---
+title: Comece a usar o zc8
+description: A plataforma de IoT para campi inteligentes. Tudo para rodá-la — no seu notebook, em uma máquina ou em um cluster Kubernetes — com cada manifesto e script servido aqui, na versão que você está lendo.
+---
+
+import { Card, CardGrid, LinkCard, Tabs, TabItem } from "@astrojs/starlight/components";
+import EnvironmentPicker from "../../../components/EnvironmentPicker.tsx";
+
+<div class="home-actions not-content">
+  <a class="primary" href="/docs/pt-br/start/overview/">Comece aqui →</a>
+  <a class="secondary" href="/docs/pt-br/production/kubernetes/overview/">Runbooks do Kubernetes</a>
+</div>
+
+## Início rápido
+
+<Tabs syncKey="env">
+  <TabItem label="Desenvolvimento local" icon="laptop">
+    Docker, Bun, Node + pnpm. A partir de um clone novo:
+
+    ```bash
+    pnpm install && cp .env.example .env && cp apps/api/.env.example apps/api/.env
+    pnpm dev        # stack + migrações + API, web e docs com hot reload
+    ```
+
+    [Guia completo →](/docs/pt-br/development/local/)
+  </TabItem>
+  <TabItem label="Uma máquina" icon="seti:docker">
+    Um Raspberry Pi 4/5, uma VM ou um servidor de laboratório:
+
+    ```bash
+    cd deploy/node && cp .env.example .env    # PUBLIC_URL, senhas, SECRETS_KEY
+    docker compose up -d
+    ```
+
+    [Guia completo →](/docs/pt-br/production/docker-compose/)
+  </TabItem>
+  <TabItem label="Kubernetes" icon="seti:kubernetes">
+    Carregue seus valores do site uma vez; depois cada manifesto é aplicado direto destas docs:
+
+    ```bash
+    set -a; . ./site.env; set +a
+    kubectl apply -f "$DOCS/files/kubernetes/postgres/pg-storage.yaml"
+    ```
+
+    [Valores do site →](/docs/pt-br/production/kubernetes/site-values/) · [Guia de montagem da plataforma →](/docs/pt-br/production/kubernetes/platform-setup/)
+  </TabItem>
+</Tabs>
+
+## Qual ambiente é o meu?
+
+<EnvironmentPicker client:visible lang="pt-BR" />
+
+## Guias
+
+<CardGrid>
+  <LinkCard title="Desenvolvimento local" description="Sempre Docker Compose: um comando para a stack e os apps com hot reload." href="/docs/pt-br/development/local/" />
+  <LinkCard title="Uma máquina" description="deploy/node: um arquivo Compose e um .env; o Caddy obtém o HTTPS." href="/docs/pt-br/production/docker-compose/" />
+  <LinkCard title="Plataforma Kubernetes" description="Rook-Ceph, CloudNativePG, Prometheus, NATS, ingress, backups — cada passo, em ordem." href="/docs/pt-br/production/kubernetes/platform-setup/" />
+  <LinkCard title="Monitoramento e alertas" description="kube-prometheus-stack, 7 dias no Ceph, alertas por e-mail." href="/docs/pt-br/production/kubernetes/monitoring/" />
+  <LinkCard title="Backups" description="Cluster → Garage → cópia externa criptografada, toda noite, conferida toda manhã." href="/docs/pt-br/production/kubernetes/backups/" />
+  <LinkCard title="Arquivos" description="Cada manifesto, arquivo de values e script, com checksums, nesta versão." href="/docs/pt-br/reference/files/" />
+</CardGrid>
+
+## O que tem no zc8
+
+<CardGrid>
+  <Card title="Dispositivos e dados ao vivo" icon="rocket">
+    LoRaWAN, MQTT, HTTP, NATS e OCPP na entrada; decodificados uma vez; ao vivo no navegador pelo NATS.
+  </Card>
+  <Card title="Apps para o campus" icon="puzzle">
+    Mapas, Energia & Água, Prédios Inteligentes, Câmeras, Drones, Displays, Alertas & Relatórios.
+  </Card>
+  <Card title="Multi-inquilino desde a base" icon="approve-check">
+    Organizações e times, segurança por linha no PostgreSQL, white label por organização.
+  </Card>
+  <Card title="Roda em qualquer lugar" icon="setting">
+    As mesmas imagens em um notebook, um Raspberry Pi ou um cluster Kubernetes.
+  </Card>
+</CardGrid>
+
+<p class="home-foot">As notas de engenharia — a arquitetura e cada decisão de projeto — estão em <a href="/docs/engineering/decisions/">Engenharia</a> (em inglês).</p>

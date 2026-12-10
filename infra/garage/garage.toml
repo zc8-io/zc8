@@ -1,0 +1,25 @@
+# Garage (S3-compatible storage for SD-card backfill chunks, apps/docs/src/content/docs/engineering/nats-design.md §7/§9) --
+# single node, replication_factor 1: local dev only, not a template for production's real
+# multi-node Garage cluster. rpc_secret/admin_token below are local-dev-only fixtures (not real
+# secrets), matching this project's established convention of committing dev secrets in
+# plaintext (see infra/docker/docker-compose.yaml's influxdb3-explorer comment) -- rotate before
+# this configuration ever leaves local dev. See apps/docs/src/content/docs/engineering/nats-changes.md for why Garage, not MinIO
+# (MinIO's Docker Hub/Quay images now require a login even to pull).
+metadata_dir = "/data/meta"
+data_dir = "/data/data"
+db_engine = "sqlite"
+
+replication_factor = 1
+
+rpc_bind_addr = "0.0.0.0:3901"
+rpc_public_addr = "garage:3901"
+rpc_secret = "31829a5cafcd54a86e853478ad882942d550797114d07416a4db57b570146163"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "0.0.0.0:3900"
+root_domain = ".s3.garage.localhost"
+
+[admin]
+api_bind_addr = "0.0.0.0:3903"
+admin_token = "zc8-garage-admin-token-dev-only"

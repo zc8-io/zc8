@@ -1,0 +1,167 @@
+# zc8 on Kubernetes (DECISIONS.md D48). The same images as deploy/node, one Deployment per service,
+# each scaled on its own. Brought by the cluster, not by this chart: NATS (the official nats Helm
+# chart, 3 nodes, JetStream R3 -- streams/users from infra/nats/reference), Postgres, InfluxDB 3.
+#   helm upgrade --install zc8 deploy/helm/zc8 -f my-values.yaml
+
+image:
+  registry: ghcr.io/zc8-io
+  tag: dev
+  pullPolicy: IfNotPresent
+
+# The platform's one public address: browsers, e-mail links, cookies and the NATS JWT issuer
+# follow from it (apps/api src/lib/public-url.ts). The ingress serves /, /api and /nats on it.
+publicUrl: https://zc8.example.edu.br
+
+ingress:
+  enabled: true
+  className: nginx
+  host: zc8.example.edu.br
+  tls:
+    secretName: zc8-tls # e.g. issued by cert-manager (annotations below)
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    # SSE streams and long-polls: no buffering, long reads
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+
+# Connections to what the cluster provides.
+nats:
+  url: nats://nats.nats.svc:4222
+  # NATS WebSocket service the ingress routes /nats to
+  websocketService: nats
+  websocketPort: 8080
+  # Secret holding the creds/keys nats-bootstrap produced (keys = file names under out/):
+  # api.creds, sentinel.creds, parser.creds, outputs.creds, dispatcher.creds, adapters.creds,
+  # auth-service.creds, auth-signing.nk, auth-xkey.nk, sk-*.nk, app-account.pub, auth-account.pub,
+  # browser-signing.pem
+  keysSecret: zc8-nats-keys
+# Legacy fallback only: each org reads/writes its own InfluxDB through its transport services
+# (/{org}/admin > Integrations). Empty host = not passed to the API.
+influxdb:
+  host: http://influxdb.zc8.svc:8181
+  tokenSecret: { name: zc8-secrets, key: influxdb-token }
+
+# The environment holds only what reaches the database (DECISIONS.md D61): Secret with
+# database-url + secrets-key. Everything else (SMTP, Maps, DJI, Stripe, Prometheus URL, NATS
+# addresses, each org's sign-in and keys) is set in the UI: /admin > Settings and /{org}/admin.
+# betterAuthSecretKey: only for an install that already signs sessions with a BETTER_AUTH_SECRET
+# (a key in this Secret, e.g. better-auth-secret); empty = the API generates one and keeps it
+# encrypted in the database.
+secrets:
+  name: zc8-secrets
+  betterAuthSecretKey: ""
+
+api:
+  replicas: 2
+  resources: { requests: { cpu: 200m, memory: 384Mi }, limits: { memory: 1Gi } }
+  autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 10, targetCPU: 70 }
+  extraEnv: {} # rarely needed since D61: settings live in /admin > Settings
+  # Mount api.creds / sentinel.creds / browser-signing.pem from nats.keysSecret (they exist for the
+  # Go services anyway). false = paste them in /admin > Settings > NATS instead.
+  natsKeysFromSecret: true
+
+web:
+  replicas: 2
+  resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { memory: 128Mi } }
+
+# Go pipeline: one Deployment each. `creds` = the key in nats.keysSecret for its NATS user.
+# keda: scale on JetStream backlog (KEDA must be installed); else `replicas` fixed.
+services:
+  parser:
+    replicas: 2
+    creds: parser.creds
+    env: { DEVICE_PROFILES: "" }
+    keda: { enabled: true, stream: INGEST, consumer: parser, lagThreshold: "1000", minReplicas: 2, maxReplicas: 12 }
+    resources: { requests: { cpu: 100m, memory: 64Mi }, limits: { memory: 256Mi } }
+  data-influxdb3:
+    replicas: 2
+    creds: outputs.creds
+    sentinel: true
+    resources: { requests: { cpu: 100m, memory: 64Mi }, limits: { memory: 512Mi } }
+  push:
+    replicas: 1
+    creds: outputs.creds
+    sentinel: true
+    resources: { requests: { cpu: 50m, memory: 48Mi }, limits: { memory: 256Mi } }
+  dispatcher:
+    replicas: 2
+    creds: dispatcher.creds
+    keda: { enabled: false, stream: COMMANDS, consumer: dispatcher, lagThreshold: "100", minReplicas: 1, maxReplicas: 4 }
+    resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { memory: 128Mi } }
+  http-adapter:
+    replicas: 2
+    creds: adapters.creds
+    port: 8080
+    resources: { requests: { cpu: 50m, memory: 32Mi }, limits: { memory: 128Mi } }
+  lns:
+    # one instance per network server unless LNS_SHARED_GROUP is set (MQTT shared subscription)
+    replicas: 1
+    creds: adapters.creds
+    env: { LNS_FORWARD: nats, LNS_PERSISTENT_SESSION: "true" }
+    resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { memory: 128Mi } }
+  nats-auth:
+    replicas: 2
+    authCallout: true
+    resources: { requests: { cpu: 50m, memory: 32Mi }, limits: { memory: 128Mi } }
+
+# Monitoring (DECISIONS.md D52), for kube-prometheus-stack (Prometheus Operator + Grafana):
+#   podMonitors  scrape apps/api (:3333/metrics) and every Go service (:9464/metrics)
+#   rules        PrometheusRule from files/rules.yml (the same file the local stack loads)
+#   dashboards   ConfigMap from files/dashboards/*.json, picked up by Grafana's dashboard sidecar
+#   prometheusUrl  the query API apps/api reads for /admin's Platform health
+# D89 data lake (templates/lake.yaml): Lakekeeper + the lake writer; files in an S3 bucket (Rook-Ceph RGW in the cluster,
+# dedicated Garage VMs later -- never on the InfluxDB VM). Create the two Secrets named below first.
+lake:
+  enabled: false
+  warehouse: zc8
+  catalog:
+    image: quay.io/lakekeeper/catalog:v0.15.1
+    replicas: 1
+    secret: zc8-lake           # LAKEKEEPER__PG_DATABASE_URL_READ / _WRITE, LAKEKEEPER__PG_ENCRYPTION_KEY
+    resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 512Mi } }
+  s3:
+    endpoint: http://rook-ceph-rgw-zc8.rook-ceph.svc:80
+    region: us-east-1
+    bucket: zc8-lake
+    prefix: warehouse
+    pathStyle: true
+    secret: zc8-lake-s3        # LAKE_S3_KEY_ID, LAKE_S3_SECRET (the writer's key)
+  writer:
+    resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 2Gi } }
+
+monitoring:
+  podMonitors: false
+  rules: false
+  dashboards: false
+  # labels kube-prometheus-stack selects monitors/rules by (its Helm release name)
+  labels: { release: kps }
+  # Only a first value: /admin > Settings > Monitoring wins once saved there (D61).
+  prometheusUrl: "" # e.g. http://kps-prometheus.monitoring.svc:9090 (deploy/helm/kps/values.yaml)
+
+# Apply migrations + row-level security before every install/upgrade (one Job, never N replicas).
+migrations:
+  enabled: true
+
+# Video gateways (D32, D61; templates/media.yaml): one MediaMTX + zctv-agent per entry. Scale out by
+# adding entries; zc8 spreads cameras over them. Each needs a gateway created in zc8 (Video gateways
+# > Add: WHEP/HLS URLs = the hosts below) and its token in Secret media-<name>-token (key "token").
+media:
+  mediamtxImage: bluenviron/mediamtx:1.21.3
+  # RTMP ingest next to each gateway (D66; image rtmp-ingest from docker-bake.hcl): DJI Fly / Pilot 2 push
+  # rtmp://{gateway}:1935/pub/... through it. Off = no RTMP at all (MediaMTX's own RTMP is off, see mediamtx.yml).
+  rtmpIngest:
+    enabled: true
+    resources: { requests: { cpu: 100m, memory: 64Mi }, limits: { memory: 512Mi } }
+  apiUrl: "" # default http://zc8-api:3333 (in-cluster)
+  resources: { requests: { cpu: 250m, memory: 128Mi }, limits: { memory: 1Gi } }
+  gateways: []
+  # - name: k8s-a
+  #   publicHosts: "203.0.113.10"        # what browsers reach for UDP/TCP 8189 (the LoadBalancer IP)
+  #   loadBalancerIP: "203.0.113.10"     # optional: reserve it
+  #   rtcAnnotations: {}                 # e.g. metallb.universe.tf/loadBalancerIPs
+  #   whepHost: rtc-k8s-a.zc8.example.edu.br
+  #   hlsHost: hls-k8s-a.zc8.example.edu.br
+  # - name: lab-node                     # bare metal without a LoadBalancer: host network
+  #   hostNetwork: true
+  #   nodeSelector: { zc8.io/media: "true" }
+  #   publicHosts: "10.193.110.13"

@@ -1,0 +1,16 @@
+---
+title: "Inquilinos, apps e acesso"
+description: "Organizações, times, apps e concessões, e como o zc8 garante quem vê o quê, na API, no banco e no NATS."
+---
+import BlockDiagram from "../../../../components/BlockDiagram.tsx";
+
+Uma **organização** é um inquilino: é dona dos seus dispositivos, ativos e dados. Os **times** vivem dentro dela. Os
+**apps** pertencem à organização; um time recebe uma **concessão** num app (um papel e um escopo), nunca uma cópia.
+
+<BlockDiagram name="access" lang="pt-BR" />
+
+- **Login:** uma senha, ou o provedor de identidade da própria organização (SSO), definido por organização. Criar uma conta não concede nada sozinho; um admin da organização convida.
+- **Um só resolvedor:** toda rota de dados pergunta a uma função (`appView`) o que quem chama pode ver. A visão principal da org é a org menos os dispositivos restritos a outros times; a visão de um time é a sua concessão.
+- **O banco também:** cada requisição lê e grava como o papel `zc8_tenant` com a sua organização definida, então o PostgreSQL esconde as linhas de outras organizações mesmo se uma rota esquecer um filtro.
+- **NATS:** dispositivos, agentes e navegadores entram com os próprios tokens; o `nats-auth` dá a cada um só os seus subjects. Um navegador recebe da API um token de vida curta para os gráficos ao vivo.
+- **Páginas públicas:** só as páginas iniciais da organização e dos times, dashboards compartilhados (`/s/{token}`) e links de acompanhamento do WebLab são públicos. Todo app é privado.

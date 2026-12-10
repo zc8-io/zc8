@@ -1,0 +1,3 @@
+# Real creds/keys copied out of the nats-keys volume for native `go test` runs -- never commit
+# these (Rule 11: no credentials, seeds, .creds, .nk or generated auth.conf in Git).
+.testdata/

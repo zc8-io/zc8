@@ -1,0 +1,10 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: pg-main-iot
+  namespace: postgres
+spec:
+  name: iot
+  owner: iot
+  cluster:
+    name: pg-main

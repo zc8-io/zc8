@@ -1,0 +1,1 @@
+ALTER TABLE "auth"."team" ADD CONSTRAINT "team_org_id_key" UNIQUE("organization_id","id");

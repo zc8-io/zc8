@@ -1,0 +1,19 @@
+---
+title: "The core platform"
+description: "zc8's building blocks and how they connect: edge, web app, API, PostgreSQL, NATS, the Go pipeline and InfluxDB."
+---
+import BlockDiagram from "../../../components/BlockDiagram.tsx";
+
+zc8 is one platform for many organizations. Everything a person, a device or an agent does goes through a few
+building blocks, the same on a laptop, a Raspberry Pi and a Kubernetes cluster.
+
+<BlockDiagram name="platform" lang="en" />
+
+- **Edge:** the one public address. It serves the web app at `/`, the API at `/api`, live NATS (WebSocket) at `/nats` and these docs at `/docs`, and gets the HTTPS certificate by itself.
+- **API:** stateless, so it runs as many copies as needed. Live state between copies goes over NATS (`api.>`), never in one copy's memory. Background jobs (alerts, reports, rollups) run on one copy at a time.
+- **PostgreSQL:** organizations, teams, apps, devices, settings and every app's data. Each request reads and writes as its organization only (row-level security).
+- **NATS JetStream:** the bus. Readings, commands, live values and agent traffic all go through it. `nats-auth` decides, per login, exactly which subjects it may use.
+- **Go pipeline:** the input adapters, the parser and the outputs. On one machine they run together in one container (`deploy/node`); on Kubernetes, each on its own.
+- **InfluxDB 3 Core:** the readings. Charts and reports read summaries for long ranges, never raw samples.
+
+Next: [the data path](../data/), [tenants and access](../access/).

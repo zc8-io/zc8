@@ -1,0 +1,28 @@
+{{- if .Values.migrations.enabled }}
+# Migrations + row-level security, once, before the new API version rolls out (apps/api
+# scripts/migrate.ts). Several API replicas must never migrate concurrently.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: zc8-migrate-{{ .Release.Revision }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: {{ include "zc8.image" (dict "root" . "name" "api") }}
+          command: ["bun", "scripts/migrate.ts"]
+          env:
+            {{- include "zc8.commonEnv" . | nindent 12 }}
+            {{- with .Values.secrets.betterAuthSecretKey }}
+            - name: BETTER_AUTH_SECRET
+              valueFrom: { secretKeyRef: { name: {{ $.Values.secrets.name }}, key: {{ . }} } }
+            {{- end }}
+            - name: RLS_ADMIN_DATABASE_URL
+              valueFrom: { secretKeyRef: { name: {{ .Values.secrets.name }}, key: rls-admin-database-url, optional: true } }
+{{- end }}

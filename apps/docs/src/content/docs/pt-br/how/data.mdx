@@ -1,0 +1,33 @@
+---
+title: "O caminho dos dados"
+description: "Como uma leitura vai de um dispositivo aos gráficos, alertas e ao armazenamento, e por que é decodificada uma só vez."
+---
+import BlockDiagram from "../../../../components/BlockDiagram.tsx";
+
+Toda leitura faz o mesmo caminho, venha de onde vier: primeiro o quadro bruto, decodificado uma vez, depois
+compartilhado com tudo o que precisa dele.
+
+<BlockDiagram name="data" lang="pt-BR" />
+
+1. **Entrada:** os dispositivos publicam direto no NATS ou por um adaptador: HTTP, LoRaWAN (`lns`, de cada network server), carregadores VE (`ocpp`) e backfill de cartão SD (`upload`). O quadro bruto chega ao **INGEST**, guardado 48 horas, três cópias.
+2. **Decodificar uma vez:** o parser lê o INGEST e decodifica cada quadro com o decodificador do modelo do dispositivo. Um quadro enviado duas vezes (uma repetição, um backfill) é gravado uma vez.
+3. **Saída:**
+   - **DATA**, as leituras decodificadas, durável;
+   - valores ao vivo para gráficos abertos e dashboards públicos (pulado no backfill);
+   - o último valor e as faixas de sequência faltando por dispositivo (KV);
+   - eventos online/offline.
+4. **Gravado e encaminhado:** cada serviço InfluxDB e cada encaminhamento webhook/MQTT tem seu consumidor no DATA, então um destino lento nunca segura os outros. Falhas são repetidas, nunca descartadas.
+
+As leituras não levam unidades: um tipo de sensor tem uma unidade SI, definida junto aos decodificadores, e as telas
+a mostram (veja [dispositivos e inventário](../devices/)).
+
+## Guardado por anos: o data lake
+
+<BlockDiagram name="lake" lang="pt-BR" />
+
+O InfluxDB guarda os últimos 90 dias de leituras brutas, que atendem painéis, alertas e gráficos recentes. **Toda leitura também fica no data lake** (D89): tabelas abertas Apache Iceberg de arquivos Parquet, num bucket, divididas por organização, classe de retenção e dia.
+- **O histórico mais antigo vem do lake automaticamente.** Um gráfico ou relatório que volta mais de 90 dias lê esses dias do lake, com os mesmos resultados.
+- **O lake é aberto a ferramentas.** O app Análise de dados, a API SQL e as exportações diárias o leem, cada um limitado a uma organização.
+- **Retenção:** as leituras brutas ficam até 5 anos (ambiente, energia, água), 2 anos (bancadas, veículos) ou 1 ano (leituras sobre pessoas), depois só resumos. As organizações podem escolher prazos menores.
+
+Detalhes: [Data lake](../../engineering/lake/).

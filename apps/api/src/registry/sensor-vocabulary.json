@@ -1,0 +1,921 @@
+{
+  "air_press": {
+    "unit": "hPa",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "air_rh": {
+    "unit": "%",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "air_temp": {
+    "unit": "°C",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "air_temp_alarm": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true
+  },
+  "alarm_id": {
+    "kind": "id",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "alarm_region_id": {
+    "kind": "id",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "alarm_status": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "alarm_type": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "battery_level": {
+    "unit": "%",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "battery_voltage": {
+    "unit": "V",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "board_voltage": {
+    "unit": "V",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "c1_count": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true
+  },
+  "c1_state": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "c2_count": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true
+  },
+  "c2_state": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "co2": {
+    "unit": "ppm",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "current_i1": {
+    "unit": "A",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "current_i2": {
+    "unit": "A",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "current_i3": {
+    "unit": "A",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "current_i_avg": {
+    "unit": "A",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "current_in": {
+    "unit": "A",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "current_loop": {
+    "unit": "mA",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "detection_status": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "device_position": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true
+  },
+  "digital_input": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "drone_elevation": {
+    "unit": "m",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "drone_height": {
+    "unit": "m",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "electrical_conductivity": {
+    "unit": "µS/cm",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "energy_a_minus": {
+    "unit": "kW·h",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "energy_a_plus": {
+    "unit": "kW·h",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "energy_q_minus": {
+    "unit": "kvar·h",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "energy_q_plus": {
+    "unit": "kvar·h",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "energy_s_total": {
+    "unit": "kV·A·h",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "env_sensor_fail_status": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "error_code": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true
+  },
+  "external_power": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "flight_mode": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true
+  },
+  "frequency": {
+    "unit": "Hz",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "geofence_status": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "gimbal_pitch": {
+    "unit": "°",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "gimbal_yaw": {
+    "unit": "°",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "gps_satellites": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true
+  },
+  "heading": {
+    "unit": "°",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "home_distance": {
+    "unit": "m",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "horimetre": {
+    "unit": "h",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "horizontal_speed": {
+    "unit": "m/s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "illuminance": {
+    "unit": "lx",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "illuminance_raw": {
+    "kind": "raw",
+    "value_type": "int",
+    "verified": true
+  },
+  "illuminance_status": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true
+  },
+  "internal_battery_voltage": {
+    "unit": "V",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "internal_rh": {
+    "unit": "%",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "internal_temp": {
+    "unit": "°C",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "interrupt_level": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "interrupt_status": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "latitude": {
+    "unit": "°",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true,
+    "personal": true
+  },
+  "longitude": {
+    "unit": "°",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true,
+    "personal": true
+  },
+  "motion_count": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "motion_status": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true
+  },
+  "occupancy_status": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true,
+    "personal": true
+  },
+  "people_count": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "people_count_max": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "people_line_in": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "people_line_in_child": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "people_line_out": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "people_line_out_child": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "people_line_total_in": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "people_line_total_in_child": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "people_line_total_out": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "people_line_total_out_child": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "pir_status": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true,
+    "personal": true
+  },
+  "pitch": {
+    "unit": "°",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "pm10": {
+    "unit": "µg/m³",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "pm2_5": {
+    "unit": "µg/m³",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_factor": {
+    "kind": "ratio",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_factor1": {
+    "kind": "ratio",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_factor2": {
+    "kind": "ratio",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_factor3": {
+    "kind": "ratio",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_p1": {
+    "unit": "W",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_p2": {
+    "unit": "W",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_p3": {
+    "unit": "W",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_p_total": {
+    "unit": "W",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_q1": {
+    "unit": "var",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_q2": {
+    "unit": "var",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_q3": {
+    "unit": "var",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_q_total": {
+    "unit": "var",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_s1": {
+    "unit": "V·A",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_s2": {
+    "unit": "V·A",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_s3": {
+    "unit": "V·A",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "power_s_total": {
+    "unit": "V·A",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "press_count": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true
+  },
+  "press_state": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "press_type": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true
+  },
+  "pressure_sensor_fail_status": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "pulse_conv": {
+    "kind": "ratio",
+    "value_type": "float",
+    "verified": true
+  },
+  "pulse_count": {
+    "kind": "count",
+    "value_type": "int",
+    "verified": true
+  },
+  "pulse_state": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "rain_depth": {
+    "unit": "mm",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "reachable": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "region1_occupancy": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true,
+    "personal": true
+  },
+  "region1_out_of_bed_time": {
+    "unit": "s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true,
+    "personal": true
+  },
+  "region2_occupancy": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true,
+    "personal": true
+  },
+  "region2_out_of_bed_time": {
+    "unit": "s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true,
+    "personal": true
+  },
+  "region3_occupancy": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true,
+    "personal": true
+  },
+  "region3_out_of_bed_time": {
+    "unit": "s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true,
+    "personal": true
+  },
+  "region4_occupancy": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true,
+    "personal": true
+  },
+  "region4_out_of_bed_time": {
+    "unit": "s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true,
+    "personal": true
+  },
+  "region5_occupancy": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true,
+    "personal": true
+  },
+  "region5_out_of_bed_time": {
+    "unit": "s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true,
+    "personal": true
+  },
+  "region6_occupancy": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true,
+    "personal": true
+  },
+  "region6_out_of_bed_time": {
+    "unit": "s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true,
+    "personal": true
+  },
+  "remain_flight_time": {
+    "unit": "s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "respiratory_rate": {
+    "unit": "min⁻¹",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true,
+    "personal": true
+  },
+  "respiratory_status": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "roll": {
+    "unit": "°",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "soil_moisture": {
+    "unit": "%",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "soil_moisture_raw": {
+    "kind": "raw",
+    "value_type": "int",
+    "verified": true
+  },
+  "soil_temp": {
+    "unit": "°C",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "soil_temp_alarm": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true
+  },
+  "solar_rad": {
+    "unit": "W/m²",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "solenoid_valve_raw": {
+    "kind": "raw",
+    "verified": true
+  },
+  "solenoid_valve_status": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "tamper_status": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true
+  },
+  "target_status": {
+    "kind": "enum",
+    "value_type": "int",
+    "verified": true,
+    "personal": true
+  },
+  "temperature_mutation": {
+    "unit": "°C",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "tvoc": {
+    "unit": "µg/m³",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "tvoc_index": {
+    "kind": "index",
+    "value_type": "float",
+    "verified": true
+  },
+  "use_time_now": {
+    "unit": "s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true,
+    "personal": true
+  },
+  "use_time_today": {
+    "unit": "s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true,
+    "personal": true
+  },
+  "uv_index": {
+    "kind": "index",
+    "value_type": "float",
+    "verified": true
+  },
+  "vertical_speed": {
+    "unit": "m/s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "video_blind": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "video_motion": {
+    "kind": "bool",
+    "value_type": "bool",
+    "verified": true
+  },
+  "voltage_input": {
+    "unit": "V",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "voltage_u1": {
+    "unit": "V",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "voltage_u12": {
+    "unit": "V",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "voltage_u2": {
+    "unit": "V",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "voltage_u23": {
+    "unit": "V",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "voltage_u3": {
+    "unit": "V",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "voltage_u31": {
+    "unit": "V",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "voltage_u_ll_avg": {
+    "unit": "V",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "water_conv": {
+    "unit": "m³",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "water_flow": {
+    "unit": "m³",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "water_level": {
+    "unit": "m",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": false,
+    "note": "EM500-SWL: m (x/100). DTL200: depends on the probe mode and range (khomp/dtl200.go); check it against Khomp's manual"
+  },
+  "water_pressure": {
+    "kind": "raw",
+    "value_type": "int",
+    "verified": false,
+    "note": "UC511 channel 0x09 type 0x7B: raw value, no scale in milesight/uc511.go; set the unit from Milesight's manual"
+  },
+  "wind_dir": {
+    "unit": "°",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "wind_gust": {
+    "unit": "m/s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "wind_speed": {
+    "unit": "m/s",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "wl_angle": {
+    "unit": "°",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "wl_chamber_temp": {
+    "unit": "°C",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "wl_effort": {
+    "unit": "%",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "wl_epoch": {
+    "kind": "id",
+    "value_type": "int",
+    "verified": true
+  },
+  "wl_heater_temp": {
+    "unit": "°C",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "wl_level": {
+    "unit": "mm",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "wl_level_raw": {
+    "kind": "raw",
+    "value_type": "float",
+    "verified": true
+  },
+  "wl_motor_current": {
+    "unit": "A",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "wl_motor_speed": {
+    "unit": "r/min",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "wl_reservoir": {
+    "unit": "mm",
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true
+  },
+  "wl_setpoint": {
+    "kind": "quantity",
+    "value_type": "float",
+    "verified": true,
+    "note": "in the rig's own unit (wl_level mm, wl_angle °, wl_chamber_temp °C)"
+  }
+}

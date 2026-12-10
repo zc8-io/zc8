@@ -1,0 +1,76 @@
+# zc8 alert rules (DECISIONS.md D52): one source for the local Prometheus (infra/observability)
+# and the Helm chart's PrometheusRule. Thresholds are starting points -- tune them to the SLOs.
+groups:
+  - name: zc8
+    rules:
+      - alert: Zc8TargetDown
+        expr: up == 0
+        for: 3m
+        labels: { severity: critical }
+        annotations: { summary: "{{ $labels.job }} {{ $labels.instance }} is down" }
+      - alert: Zc8ApiErrors
+        expr: sum(rate(zc8_http_requests_total{status="5xx"}[5m])) / clamp_min(sum(rate(zc8_http_requests_total[5m])), 0.001) > 0.05
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "More than 5% of API requests fail (5xx)" }
+      - alert: Zc8ApiSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(zc8_http_request_duration_seconds_bucket{route!~".*(stream|events|live|watch).*"}[5m]))) > 2
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "API p95 above 2 s" }
+      - alert: Zc8EventLoopBlocked
+        expr: max(zc8_event_loop_lag_seconds) > 0.5
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "An API replica's event loop lags over 500 ms" }
+      - alert: Zc8NoJobLeader
+        expr: sum(zc8_jobs_leader) < 1
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "No API replica runs the background jobs (alerts, reports, offline detection)" }
+      - alert: Zc8JobFailing
+        expr: sum by (job) (increase(zc8_job_runs_total{result="error"}[30m])) > 3
+        labels: { severity: warning }
+        annotations: { summary: "Background job {{ $labels.job }} keeps failing" }
+      - alert: Zc8ConsumerBacklog
+        expr: sum by (consumer_name) (jetstream_consumer_num_pending{consumer_name=~"parser|dispatcher|out-.*"}) > 10000
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "JetStream consumer {{ $labels.consumer_name }} is falling behind" }
+      - alert: Zc8ParserDecodeErrors
+        expr: sum(rate(zc8_parser_messages_total{outcome="decode_error"}[15m])) > 0.1
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "The parser drops undecodable messages" }
+      - alert: Zc8InfluxWriteErrors
+        expr: sum(rate(zc8_output_write_errors_total[10m])) > 0
+        for: 10m
+        labels: { severity: critical }
+        annotations: { summary: "InfluxDB writes are failing (batches are retried)" }
+      - alert: Zc8NatsDisconnected
+        expr: min by (job, instance) (zc8_nats_connected) == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "{{ $labels.job }} lost its NATS connection" }
+      - alert: Zc8LnsDisconnected
+        expr: sum(zc8_lns_mqtt_connected) == 0 and on() sum(up{job="lns"}) > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "No network-server MQTT connection is up" }
+      # Video gateways (services/zctv-agent/metrics.go): one series per gateway.
+      - alert: Zc8MediaMtxDown
+        expr: zc8_media_mediamtx_up == 0
+        for: 3m
+        labels: { severity: critical }
+        annotations: { summary: "Video gateway {{ $labels.gateway }}: the agent can't reach its MediaMTX" }
+      - alert: Zc8MediaGatewayNoConfig
+        expr: zc8_zctv_agent_config_loaded == 0
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Video gateway {{ $labels.gateway }} has no config from zc8 (token or API URL?)" }
+      - alert: Zc8MediaGatewayBusy
+        # ~600 Mbit/s out: about 60% of a 1 Gbit/s NIC -- add a gateway (Kubernetes > Video gateways > Scaling)
+        expr: sum by (gateway) (rate(mediamtx_paths_outbound_bytes[5m])) * 8 > 600e6
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "Video gateway {{ $labels.gateway }} sends {{ $value | humanize }}bit/s: add a gateway" }

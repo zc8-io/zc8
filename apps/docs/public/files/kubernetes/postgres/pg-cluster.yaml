@@ -1,0 +1,51 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg-main
+  namespace: postgres
+spec:
+  instances: 3
+
+  bootstrap:
+    initdb:
+      database: platform
+      owner: platform
+
+  storage:
+    storageClass: rook-ceph-block-pg
+    size: 5Gi
+  walStorage:
+    storageClass: rook-ceph-block-pg
+    size: 2Gi
+
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+    podAntiAffinityType: required
+
+  resources:
+    requests: { cpu: 250m, memory: 768Mi }
+    limits:   { memory: 768Mi }
+
+  postgresql:
+    parameters:
+      shared_buffers: 192MB
+      effective_cache_size: 512MB
+      max_connections: "100"
+    synchronous:
+      method: any
+      number: 1
+
+  plugins:
+  - name: barman-cloud.cloudnative-pg.io
+    isWALArchiver: true
+    parameters:
+      barmanObjectName: pg-backup-store
+
+  managed:
+    roles:
+    - name: iot
+      ensure: present
+      login: true
+      passwordSecret:
+        name: pg-iot-user

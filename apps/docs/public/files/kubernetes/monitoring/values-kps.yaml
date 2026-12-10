@@ -1,0 +1,132 @@
+# kube-prometheus-stack for the ${DOMAIN} cluster (namespace: monitoring).
+# Operations metrics only; the public IoT Grafana (prod-monitoring) reads it through a
+# datasource in a separate "Ops" organization. Install:
+#   helm upgrade --install kps prometheus-community/kube-prometheus-stack -n monitoring \
+#     --version 92.21.2 -f values-kps.yaml
+fullnameOverride: kps
+
+crds:
+  enabled: true
+  # Helm never updates CRDs on upgrade; this pre-upgrade job does, so a version bump
+  # needs no manual CRD step.
+  upgradeJob:
+    enabled: true
+    image:
+      busybox: { tag: "1.37.0" }       # chart default is "latest"
+
+# Grafana already runs in prod-monitoring (grafana-prod); no second one.
+grafana:
+  enabled: false
+
+# Kubespray binds etcd, scheduler, controller-manager and kube-proxy metrics to
+# 127.0.0.1, so Prometheus can't reach them: skip them instead of raising false alerts.
+kubeEtcd: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeProxy: { enabled: false }
+defaultRules:
+  rules:
+    etcd: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeControllerManager: false
+    kubeProxy: false
+
+prometheus:
+  prometheusSpec:
+    # 7 days of history (was 15d / 8GB until Dec 2026). Size retention counts blocks + WAL + head:
+    # at ~7k samples/s a 5GB cap kept only ~5.6 days, so 7GB lets the 7-day limit be the one that applies.
+    # The 10Gi volume is a ceiling: Ceph RBD is thin-provisioned and, with the "discard" mount option, gets deleted blocks back.
+    retention: 7d
+    retentionSize: 7GB
+    scrapeInterval: 30s
+    evaluationInterval: 30s
+    # Pick up ServiceMonitors / PodMonitors / rules from every namespace and chart
+    # (NATS, CNPG, Rook, Kong), not only those labelled for this release.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 100m, memory: 1Gi }   # 100m: worker-4 has little CPU left to request; it uses idle CPU beyond this
+      limits: { memory: 2Gi }
+    # Workers 1-3 hold the Ceph disks (OSDs) and are ~90% memory-requested (Ceph + Postgres + NATS);
+    # worker-4 has room. Worker-4 has no Ceph disks but mounts Ceph RBD volumes over the network like
+    # any node (Prometheus has run there since Nov 2026). Prefer it, don't require it.
+    affinity: &preferWorker4
+      nodeAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+                - { key: kubernetes.io/hostname, operator: In, values: [k8s-worker-4] }
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: rook-ceph-block-monitoring
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 10Gi
+
+alertmanager:
+  # Alerts by email (README §6), through the same Microsoft 365 mailbox Grafana (prod-monitoring) already
+  # sends with: ${SMTP_USER} on smtp.office365.com:587 (STARTTLS + login). The password is never in
+  # this file: it is the key "password" of Secret monitoring/alertmanager-smtp (copied from Grafana's
+  # Secret, README §6), mounted by alertmanagerSpec.secrets below. M365 requires From = that mailbox.
+  # This block replaces the chart's default config: the "null" receiver (Watchdog) and the inhibit rules
+  # are the chart's own, repeated.
+  config:
+    global:
+      resolve_timeout: 5m
+      smtp_smarthost: smtp.office365.com:587
+      smtp_from: "Alertas k8s zc8 <${SMTP_USER}>"
+      smtp_auth_username: ${SMTP_USER}
+      smtp_auth_password_file: /etc/alertmanager/secrets/alertmanager-smtp/password
+      smtp_hello: k8s.${DOMAIN}
+      smtp_require_tls: true
+    route:
+      receiver: email
+      group_by: [alertname, namespace]
+      group_wait: 30s                   # related alerts arrive as one email
+      group_interval: 5m
+      repeat_interval: 12h              # still firing: reminded twice a day
+      routes:
+        - receiver: "null"
+          matchers: ['alertname =~ "Watchdog|InfoInhibitor"']
+        - receiver: email
+          matchers: ['severity = "critical"']
+          repeat_interval: 4h
+    inhibit_rules:                      # a critical hides the warning of the same problem
+      - { source_matchers: ['severity = "critical"'], target_matchers: ['severity =~ "warning|info"'], equal: [namespace, alertname] }
+      - { source_matchers: ['severity = "warning"'], target_matchers: ['severity = "info"'], equal: [namespace, alertname] }
+      - { source_matchers: ['alertname = "InfoInhibitor"'], target_matchers: ['severity = "info"'], equal: [namespace] }
+    receivers:
+      - name: "null"
+      - name: email
+        email_configs:
+          - to: ${ALERT_EMAIL_TO}
+            send_resolved: true
+  alertmanagerSpec:
+    secrets: [alertmanager-smtp]        # -> /etc/alertmanager/secrets/alertmanager-smtp/password
+    resources:
+      requests: { cpu: 10m, memory: 48Mi }
+      limits: { memory: 128Mi }
+    affinity: *preferWorker4
+
+prometheusOperator:
+  resources:
+    requests: { cpu: 50m, memory: 96Mi }
+    limits: { memory: 256Mi }
+  affinity: *preferWorker4
+
+kube-state-metrics:
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { memory: 256Mi }
+  affinity: *preferWorker4
+
+prometheus-node-exporter:            # one per node, control planes included
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 64Mi }

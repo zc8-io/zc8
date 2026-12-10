@@ -1,0 +1,7 @@
+# Never in Git: keys, credentials, encrypted key backups, logs
+nats/.nsc/
+nats/out/*
+!nats/out/values-auth.yaml
+nats/backups/
+logs/*
+!logs/logrotate.conf

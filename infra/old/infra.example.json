@@ -1,0 +1,27 @@
+{
+  "version": "1",
+  "influxdb": {
+    "orgs": [
+      {
+        "org": "imt",
+        "host": "http://influxdb.example.com:8181",
+        "token": ""
+      },
+      {
+        "org": "acme",
+        "host": "http://influxdb.acme.example:8181",
+        "token": "",
+        "allow": false
+      }
+    ]
+  },
+  "mqtt": {
+    "broker": "mqtt.example.com:1883",
+    "username": "",
+    "password": ""
+  },
+  "registry": {
+    "api_url": "http://localhost:3333",
+    "token": ""
+  }
+}

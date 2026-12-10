@@ -1,0 +1,20 @@
+{{- if .Values.ingress.enabled }}
+# One origin (D48): web at /, the API at /api, NATS WebSocket at /nats -- same as infra/edge/Caddyfile.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: zc8
+  annotations: {{- toYaml .Values.ingress.annotations | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- with .Values.ingress.tls }}
+  tls: [{ hosts: [{{ $.Values.ingress.host | quote }}], secretName: {{ .secretName }} }]
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          - { path: /api, pathType: Prefix, backend: { service: { name: zc8-api, port: { number: 3333 } } } }
+          - { path: /nats, pathType: Prefix, backend: { service: { name: {{ .Values.nats.websocketService }}, port: { number: {{ .Values.nats.websocketPort }} } } } }
+          - { path: /, pathType: Prefix, backend: { service: { name: zc8-web, port: { number: 80 } } } }
+{{- end }}

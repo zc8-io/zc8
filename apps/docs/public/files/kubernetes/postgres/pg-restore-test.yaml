@@ -1,0 +1,20 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg-restore-test
+  namespace: postgres
+spec:
+  instances: 1
+  storage:
+    storageClass: rook-ceph-block-pg
+    size: 5Gi
+  bootstrap:
+    recovery:
+      source: origin
+  externalClusters:
+  - name: origin
+    plugin:
+      name: barman-cloud.cloudnative-pg.io
+      parameters:
+        barmanObjectName: pg-backup-store
+        serverName: pg-main

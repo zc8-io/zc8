@@ -1,0 +1,1 @@
+ALTER TABLE "transport"."service_output_influxdb3_config" ADD COLUMN "read_token" text;

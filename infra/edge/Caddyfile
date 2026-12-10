@@ -1,0 +1,69 @@
+# zc8 edge (DECISIONS.md D48): the one public entry point. Everything on ONE origin:
+#   /api/*   apps/api -- every replica (Docker DNS / k8s Service), least connections
+#   /nats*   NATS WebSocket (browsers' live data, TV agents) -- any node of the cluster
+#   /media/rtc/*, /media/hls/*  a video gateway on this machine (deploy/node profile "media"): WHEP and
+#            LL-HLS over the site's own HTTPS -- an HTTPS page can't call a plain-HTTP gateway
+#   /*       apps/web (static SPA)
+# SITE_ADDRESS decides HTTP vs HTTPS:
+#   :80                    plain HTTP (a Raspberry Pi / VM on a LAN, or before DNS exists)
+#   zc8.example.com            automatic HTTPS (Let's Encrypt) as soon as DNS points here
+#   zc8.example.com, *.other   several names
+# Going live = DNS + SITE_ADDRESS + PUBLIC_URL (.env). White-label org domains with on-demand
+# certificates: Caddyfile.example.
+{
+	admin off
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy {
+			dynamic a {$API_HOST:api} 3333 {
+				refresh 10s
+			}
+			lb_policy least_conn
+			lb_try_duration 5s
+			health_uri /health
+			health_interval 10s
+			# SSE (WebLab, live) and long-polls (video gateways): stream, don't buffer.
+			flush_interval -1
+		}
+	}
+
+	# EV chargers (D60): OCPP 1.6J WebSockets to the CSMS -- /ocpp/{chargePointId} (also /ocpp16/,
+	# /ocpp16j/). Streamed, never buffered; the CSMS pings every 30 s.
+	@ocpp path /ocpp/* /ocpp16/* /ocpp16j/*
+	handle @ocpp {
+		reverse_proxy {$OCPP_UPSTREAM:ocpp:8180} {
+			flush_interval -1
+		}
+	}
+
+	# Video gateway (D32/D71): the gateway's WebRTC URL = {PUBLIC_URL}/media/rtc, HLS = {PUBLIC_URL}/media/hls.
+	# MediaMTX answers with absolute Locations (WHEP: /cam/{id}/whep/{session}; HLS: its redirects): put the
+	# prefix back so the player's DELETE and the HLS redirects stay on the gateway. Media itself (UDP/TCP 8189) never goes through here.
+	handle_path /media/rtc/* {
+		reverse_proxy {$MEDIA_RTC_UPSTREAM:mediamtx:8889} {
+			header_down Location ^/ /media/rtc/
+		}
+	}
+	handle_path /media/hls/* {
+		reverse_proxy {$MEDIA_HLS_UPSTREAM:mediamtx:8888} {
+			# its redirects (cookie check, trailing slash) are absolute paths too
+			header_down Location ^/ /media/hls/
+			flush_interval -1
+		}
+	}
+
+	handle /nats* {
+		reverse_proxy {$NATS_WS_UPSTREAMS:nats-1:4223 nats-2:4223 nats-3:4223} {
+			lb_policy first
+			lb_try_duration 5s
+		}
+	}
+
+	handle {
+		reverse_proxy {$WEB_HOST:web}:80
+	}
+}

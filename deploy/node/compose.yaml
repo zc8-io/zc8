@@ -1,0 +1,434 @@
+# zc8 on ONE machine (DECISIONS.md D48): a Raspberry Pi 4/5 (arm64), a VM, a lab server.
+# Everything a campus needs, one replica each, configured by deploy/node/.env alone:
+#   edge      Caddy: web /, API /api, NATS WebSocket /nats on one origin; HTTPS by itself once
+#             SITE_ADDRESS is a real domain
+#   web       the SPA (same image as k8s; finds the API on its own origin)
+#   api       apps/api -- migrates + applies row-level security on start (MIGRATE_ON_START)
+#   pipeline  every Go service in one container (services/edge: parser, outputs -- InfluxDB,
+#             webhooks, MQTT --, dispatcher, lns, http-adapter, nats-auth)
+#   nats      single-node NATS + JetStream (streams at 1 replica); keys generated on first start
+#   postgres, influxdb   the two databases, on this machine's disk
+#   mediamtx, zctv-agent, rtmp-ingest  opt-in video gateway (D32/D71): docker compose --profile media up -d
+#             -- cameras and drones; WHEP/HLS through the edge at /media/rtc, /media/hls
+#   zc-agent  opt-in (D84): this install as a site managed by a zc8 platform: docker compose --profile site up -d
+#   metrics, nats-exporter  opt-in monitoring (D52): docker compose --profile observability up -d
+#             -- VictoriaMetrics (Prometheus-compatible, light on a Pi), read by /admin's Platform health
+#
+#   cp .env.example .env   # set the passwords/secrets and PUBLIC_URL
+#   docker compose up -d
+#
+# The same images run on k8s, one Deployment per service (deploy/helm).
+name: zc8-node
+
+x-db: &db postgres://zc8:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/zc8
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zc8
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: zc8
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zc8 -d zc8"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  influxdb:
+    image: influxdb:3.10.3-core
+    restart: unless-stopped
+    # Not published outside this machine's Docker network, so no tokens here: only the API and the
+    # pipeline reach it. Expose 8181 + enable auth if other tools must query it directly.
+    command: [influxdb3, serve, --node-id=zc8-node, --object-store=file, --data-dir=/var/lib/influxdb3, --without-auth]
+    volumes:
+      - influxdb:/var/lib/influxdb3
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8181/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: operator/accounts/users, creds and the browser signing key, into the nats-keys volume.
+  nats-bootstrap:
+    build:
+      context: ../../infra/docker/nats-bootstrap
+    environment:
+      ACCOUNT_SERVER: nats://nats:4222
+    volumes:
+      - nats-keys:/data
+      - ../../infra/nats/reference:/reference:ro
+
+  nats:
+    image: nats:2.15.2-alpine
+    restart: unless-stopped
+    command: "-c /etc/nats/nats.conf"
+    depends_on:
+      nats-bootstrap:
+        condition: service_completed_successfully
+    volumes:
+      - nats:/data
+      - ../../infra/nats/nats-single.conf:/etc/nats/nats.conf:ro
+      - nats-keys:/etc/nats/keys:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- 'http://localhost:8222/healthz?js-enabled-only=true' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: streams and KV buckets (infra/nats/reference/03-streams.sh) at 1 replica.
+  nats-init:
+    image: natsio/nats-box:0.20.1
+    depends_on:
+      nats:
+        condition: service_healthy
+    environment:
+      NATS_URL: nats://nats:4222
+      NATS_CREDS: /keys/out/admin.creds
+      STREAM_REPLICAS: "1"
+      DATA_MAX_AGE: ${DATA_MAX_AGE:-}   # D95: a managed site keeps DATA 168h (.env)
+      DATA_MAX_BYTES: ${DATA_MAX_BYTES:-}
+    volumes:
+      - ../../infra/nats/reference:/reference:ro
+      - ../../infra/docker/nats-init/entrypoint.sh:/entrypoint.sh:ro
+      - nats-keys:/keys:ro
+    entrypoint: ["sh", "/entrypoint.sh"]
+
+  pipeline:
+    image: ${ZC8_REGISTRY:-zc8}/edge:${ZC8_VERSION:-dev}
+    build:
+      context: ../..
+      dockerfile: services/edge/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      nats-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+    environment:
+      ZC8_SERVICES: ${ZC8_SERVICES:-parser,data-influxdb3,push,dispatcher,lns,http-adapter,nats-auth}
+      DATABASE_URL: *db
+      SECRETS_KEY: ${SECRETS_KEY:?set SECRETS_KEY in .env}
+      NATS_URL: nats://nats:4222
+      # each service's own NATS identity (least privilege, D1): NAME__KEY = KEY for that service
+      PARSER__NATS_CREDS: /keys/out/parser.creds
+      DATA_INFLUXDB3__NATS_CREDS: /keys/out/outputs.creds
+      DATA_INFLUXDB3__NATS_SENTINEL_CREDS: /keys/out/sentinel.creds
+      PUSH__NATS_CREDS: /keys/out/outputs.creds
+      PUSH__NATS_SENTINEL_CREDS: /keys/out/sentinel.creds
+      DISPATCHER__NATS_CREDS: /keys/out/dispatcher.creds
+      HTTP_ADAPTER__NATS_CREDS: /keys/out/adapters.creds
+      LNS__NATS_CREDS: /keys/out/adapters.creds
+      LNS_FORWARD: nats
+      LNS_INSTANCE: node
+      # the auth callout
+      AUTH_SERVICE_CREDS: /keys/out/auth-service.creds
+      AUTH_SIGNING_SEED: /keys/out/auth-signing.nk
+      AUTH_XKEY_SEED: /keys/out/auth-xkey.nk
+      SK_DEVICE: /keys/out/sk-device.nk
+      SK_MEMBER: /keys/out/sk-member.nk
+      SK_ORGADMIN: /keys/out/sk-orgadmin.nk
+      SK_PUBLIC: /keys/out/sk-public.nk
+      SK_SERVICE: /keys/out/sk-service.nk
+      APP_ACCOUNT: /keys/out/app-account.pub
+      AUTH_ACCOUNT: /keys/out/auth-account.pub
+      BETTER_AUTH_JWKS_URL: http://api:3333/api/.well-known/jwks.json
+      BETTER_AUTH_ISSUER: ${PUBLIC_URL:-http://localhost}
+    ports:
+      # devices posting readings over HTTP (services/input/http): POST /api/ingest/{org}/{device}
+      - "${INGEST_HTTP_PORT:-8080}:8080"
+    volumes:
+      - nats-keys:/keys:ro
+
+  api:
+    image: ${ZC8_REGISTRY:-zc8}/api:${ZC8_VERSION:-dev}
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats-init:
+        condition: service_completed_successfully
+    environment:
+      MIGRATE_ON_START: "true"
+      DATABASE_URL: *db
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost}
+      NATS_JWT_ISSUER: ${PUBLIC_URL:-http://localhost}
+      # D61: optional -- unset, the API generates one and keeps it encrypted in the database.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+      SECRETS_KEY: ${SECRETS_KEY}
+      ZC_LOCAL_TOKEN: ${ZC_LOCAL_TOKEN:-} # D84 step 3: what this install's zc-agent presents to apply the platform's configuration
+      INFLUXDB_HOST: http://influxdb:8181
+      NATS_URL: nats://nats:4222
+      NATS_API_CREDS: /keys/api.creds
+      NATS_SENTINEL_CREDS: /keys/sentinel.creds
+      NATS_BROWSER_SIGNING_KEY: /keys/browser-signing.pem
+      ZC8_ADMIN_EMAIL: ${ZC8_ADMIN_EMAIL:-}
+      ZC8_ADMIN_PASSWORD: ${ZC8_ADMIN_PASSWORD:-}
+      # SMTP, Google Maps, DJI, Stripe, ...: /admin > Settings (D61), no longer variables here.
+      # Platform health (D52): answers "not enabled" until the observability profile runs.
+      PROMETHEUS_URL: http://metrics:8428
+    volumes:
+      - { type: volume, source: nats-keys, target: /keys/api.creds, read_only: true, volume: { subpath: out/api-bun.creds } }
+      - { type: volume, source: nats-keys, target: /keys/sentinel.creds, read_only: true, volume: { subpath: out/sentinel-readable.creds } }
+      - { type: volume, source: nats-keys, target: /keys/browser-signing.pem, read_only: true, volume: { subpath: out/browser-signing.pem } }
+
+  web:
+    image: ${ZC8_REGISTRY:-zc8}/web:${ZC8_VERSION:-dev}
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+
+  edge:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      NATS_WS_UPSTREAMS: nats:4223
+    ports:
+      - "${EDGE_HTTP_PORT:-80}:80"
+      - "${EDGE_HTTPS_PORT:-443}:443"
+    volumes:
+      - ../../infra/edge/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on:
+      - api
+      - web
+
+  # Video gateway (D32, D66, D71) -- the same three containers as the dev stack (infra/docker), a campus
+  # host (infra/mediamtx/gateway-compose.yaml) and the Helm chart's gateway pod: MediaMTX, its agent
+  # (sharing MediaMTX's network namespace: localhost), and the RTMP ingest for DJI apps.
+  #   1. zc8 > Integrations > Video gateways > Add: WebRTC URL {PUBLIC_URL}/media/rtc, HLS URL
+  #      {PUBLIC_URL}/media/hls, RTMP URL rtmp://{this machine's address}:1935; copy the token
+  #   2. .env: ZCTV_TOKEN=ztv1_..., MEDIA_PUBLIC_HOSTS={the address browsers reach for UDP 8189}
+  #   3. docker compose --profile media up -d
+  mediamtx:
+    image: bluenviron/mediamtx:1.21.3
+    profiles: [media]
+    restart: unless-stopped
+    volumes:
+      - ../../infra/mediamtx/mediamtx.yml:/mediamtx.yml:ro
+      - mediamtx-logs:/logs # D77: the agent asks MediaMTX to log here too, and reads it
+    environment:
+      # what browsers reach for WebRTC media: this machine's LAN/public IP or DNS name (never loopback:
+      # Safari refuses it)
+      MTX_WEBRTCADDITIONALHOSTS: ${MEDIA_PUBLIC_HOSTS:-}
+    ports:
+      - "8189:8189/udp" # WebRTC media
+      - "8189:8189/tcp" # WebRTC media over TCP (restrictive networks)
+      - "8890:8890/udp" # SRT in/out (D78): encoders, OBS/vMix, remote sites
+      - "${MEDIA_RTSP_PORT:-8554}:8554" # RTSP publish (cameras that push); pulled cameras don't need it
+
+  zctv-agent:
+    image: ${ZC8_REGISTRY:-zc8}/zctv-agent:${ZC8_VERSION:-dev}
+    build:
+      context: ../..
+      dockerfile: services/zctv-agent/Dockerfile
+    profiles: [media]
+    restart: unless-stopped
+    network_mode: "service:mediamtx"
+    depends_on: [mediamtx]
+    environment:
+      ZC8_API_URL: http://api:3333
+      ZCTV_TOKEN: ${ZCTV_TOKEN:-}
+      HEALTH_LISTEN: ":9995" # /healthz + /metrics (gateway totals) at mediamtx:9995
+      NATS_URL: nats://nats:4222 # D74: config pushes, heartbeat, readings, commands (HTTPS stays the fallback)
+      MEDIAMTX_LOG_FILE: /logs/mediamtx.log # D77: MediaMTX's log, readable from zc8
+    volumes:
+      - zctv-agent-state:/var/lib/zctv-agent # kept remote updates (D77)
+      - mediamtx-logs:/logs
+
+  # D84: this install as a site managed by a zc8 platform (opt-in: docker compose --profile site up -d).
+  # Enrolls once with ZC_ENROLL_CODE (from the platform's Sites tab), relays this install's DATA stream to
+  # the platform (store and forward), reports its health and applies signed releases with rollback through
+  # this compose project -- which is why the repository is mounted at the same path inside (ZC_REPO_DIR).
+  zc-agent:
+    image: ${ZC8_REGISTRY:-zc8}/zc-agent:${ZC8_VERSION:-dev}
+    build:
+      context: ../..
+      dockerfile: services/zc-agent/Dockerfile
+    profiles: [site]
+    restart: unless-stopped
+    depends_on: [nats]
+    environment:
+      ZC_API_URL: ${ZC_API_URL:-}
+      ZC_ENROLL_CODE: ${ZC_ENROLL_CODE:-}
+      ZC_RELEASE_KEYS: ${ZC_RELEASE_KEYS:-}
+      ZC_SITE_VERSION: ${ZC8_VERSION:-dev}
+      SITE_NATS_URL: nats://nats:4222
+      SITE_NATS_CREDS: /keys/out/outputs.creds
+      # D96: a gap the relay could no longer send is exported from this install's InfluxDB as Parquet and uploaded
+      SITE_INFLUX_URL: http://influxdb:8181
+      SITE_INFLUX_DBS: ${SITE_INFLUX_DBS:-iot}
+      COMPOSE_PROJECT: zc8-node
+      COMPOSE_DIR: ${ZC_REPO_DIR:-/tmp/zc8-no-repo}/deploy/node
+      COMPOSE_FILES: compose.yaml
+      ZC_BACKUP_CMD: ${ZC_BACKUP_CMD:-}
+      # step 3: the platform's devices/apps for this site, applied through this install's API
+      ZC_LOCAL_API_URL: http://api:3333
+      ZC_LOCAL_TOKEN: ${ZC_LOCAL_TOKEN:-}
+    volumes:
+      - zc-agent-state:/var/lib/zc-agent # the site key, enrollment, release and update state
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${ZC_REPO_DIR:-/tmp/zc8-no-repo}:${ZC_REPO_DIR:-/tmp/zc8-no-repo}
+      - nats-keys:/keys:ro
+
+  rtmp-ingest:
+    image: ${ZC8_REGISTRY:-zc8}/rtmp-ingest:${ZC8_VERSION:-dev}
+    build:
+      context: ../../infra/rtmp-ingest
+    profiles: [media]
+    restart: unless-stopped
+    depends_on: [mediamtx]
+    environment:
+      ON_PUBLISH_URL: http://api:3333/api/tv/rtmp/on-publish
+      MEDIAMTX_HOST: mediamtx
+    ports:
+      - "1935:1935" # RTMP publish (DJI Fly, DJI Pilot 2)
+
+  metrics:
+    image: victoriametrics/victoria-metrics:v1.106.1
+    profiles: [observability]
+    restart: unless-stopped
+    command: ["-promscrape.config=/etc/vm/scrape.yml", "-retentionPeriod=15d", "-storageDataPath=/storage"]
+    volumes:
+      - ./observability/scrape.yml:/etc/vm/scrape.yml:ro
+      - metrics:/storage
+
+  nats-exporter:
+    image: natsio/prometheus-nats-exporter:0.15.0
+    profiles: [observability]
+    restart: unless-stopped
+    command: ["-varz", "-connz", "-jsz=all", "-port=7777", "http://nats:8222"]
+
+  # ---- Data lake (D89; profile lake): Garage (S3) + Lakekeeper (Iceberg REST catalog, its own Postgres) + the writer.
+  # .env: LAKE_GARAGE_RPC_SECRET (openssl rand -hex 32), LAKE_S3_KEY_ID / LAKE_S3_READ_KEY_ID ("GK" + openssl rand -hex 12),
+  # LAKE_S3_SECRET / LAKE_S3_READ_SECRET (openssl rand -hex 32), LAKEKEEPER_ENCRYPTION_KEY, LAKE_PG_PASSWORD.
+  # Then in zc8: Administration > Settings > Data lake: catalog http://lakekeeper:8181/catalog, S3 endpoint garage:3900,
+  # the READ key. Backfill an existing InfluxDB once: docker compose --profile lake run --rm lake backfill --org <uuid> --from <day>
+  garage:
+    profiles: [lake]
+    image: dxflrs/garage:v1.0.1
+    restart: unless-stopped
+    environment:
+      GARAGE_RPC_SECRET: ${LAKE_GARAGE_RPC_SECRET:-}
+    volumes:
+      - garage:/data
+      - ./garage.toml:/etc/garage.toml:ro
+
+  garage-init:
+    profiles: [lake]
+    build:
+      context: ../../infra/docker/garage-init
+    depends_on: [garage]
+    environment:
+      GARAGE_RPC_SECRET: ${LAKE_GARAGE_RPC_SECRET:-}
+      GARAGE_UPLOADS: "false"
+      LAKE_S3_KEY_ID: ${LAKE_S3_KEY_ID:-}
+      LAKE_S3_SECRET: ${LAKE_S3_SECRET:-}
+      LAKE_S3_READ_KEY_ID: ${LAKE_S3_READ_KEY_ID:-}
+      LAKE_S3_READ_SECRET: ${LAKE_S3_READ_SECRET:-}
+    volumes:
+      - garage:/data:ro
+      - ./garage.toml:/etc/garage.toml:ro
+
+  lake-postgres:
+    profiles: [lake]
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lakekeeper
+      POSTGRES_PASSWORD: ${LAKE_PG_PASSWORD:-}
+      POSTGRES_DB: lakekeeper
+    volumes:
+      - lake-postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lakekeeper -d lakekeeper"]
+      interval: 3s
+      retries: 20
+
+  lakekeeper-migrate:
+    profiles: [lake]
+    image: quay.io/lakekeeper/catalog:v0.15.1
+    command: ["migrate"]
+    environment: &lakekeeper-env
+      LAKEKEEPER__PG_DATABASE_URL_READ: postgresql://lakekeeper:${LAKE_PG_PASSWORD:-}@lake-postgres:5432/lakekeeper
+      LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://lakekeeper:${LAKE_PG_PASSWORD:-}@lake-postgres:5432/lakekeeper
+      LAKEKEEPER__PG_ENCRYPTION_KEY: ${LAKEKEEPER_ENCRYPTION_KEY:-}
+      LAKEKEEPER__BASE_URI: http://lakekeeper:8181
+      LAKEKEEPER__AUTHZ_BACKEND: allowall
+    depends_on:
+      lake-postgres:
+        condition: service_healthy
+
+  # Reachable only on this compose network: allowall authorization is safe only because nothing outside can call it.
+  lakekeeper:
+    profiles: [lake]
+    image: quay.io/lakekeeper/catalog:v0.15.1
+    command: ["serve"]
+    restart: unless-stopped
+    environment: *lakekeeper-env
+    depends_on:
+      lakekeeper-migrate:
+        condition: service_completed_successfully
+      garage-init:
+        condition: service_completed_successfully
+
+  lake-init:
+    profiles: [lake]
+    image: curlimages/curl:8.11.1
+    entrypoint: ["sh", "/init.sh"]
+    environment:
+      LAKEKEEPER_URL: http://lakekeeper:8181
+      LAKE_S3_KEY_ID: ${LAKE_S3_KEY_ID:-}
+      LAKE_S3_SECRET: ${LAKE_S3_SECRET:-}
+    volumes:
+      - ../../infra/lake/init.sh:/init.sh:ro
+    depends_on:
+      lakekeeper:
+        condition: service_started
+
+  lake:
+    profiles: [lake]
+    image: ${ZC8_REGISTRY:-zc8}/lake:${ZC8_VERSION:-dev}
+    build:
+      context: ../..
+      dockerfile: services/output/lake/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      nats-init:
+        condition: service_completed_successfully
+      lake-init:
+        condition: service_completed_successfully
+    environment:
+      NATS_URL: nats://nats:4222
+      NATS_CREDS: /keys/out/outputs.creds
+      OUTPUT_INSTANCE: lake-0
+      DATABASE_URL: *db
+      SECRETS_KEY: ${SECRETS_KEY:?set SECRETS_KEY in .env}
+      LAKE_CATALOG_URL: http://lakekeeper:8181/catalog
+      LAKE_WAREHOUSE: zc8
+    volumes:
+      - nats-keys:/keys:ro
+
+volumes:
+  garage:
+  lake-postgres:
+  zc-agent-state:
+  zctv-agent-state:
+  mediamtx-logs: # D77: tmpfs owned by the agent's user, capped at 16 MB
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=16m,uid=65534,gid=65534,mode=0755" }
+  metrics:
+  postgres:
+  influxdb:
+  nats:
+  nats-keys:
+  caddy:

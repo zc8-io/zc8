@@ -1,0 +1,2 @@
+ALTER TABLE "dashboards"."dashboards" ADD CONSTRAINT "dashboards_team_same_org_fk" FOREIGN KEY ("organization_id","team_id") REFERENCES "auth"."team"("organization_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "dashboards"."displays" ADD CONSTRAINT "displays_site_same_org_fk" FOREIGN KEY ("organization_id","site_asset_id") REFERENCES "public"."assets"("organization_id","id") ON DELETE no action ON UPDATE no action;

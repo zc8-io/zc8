@@ -1,0 +1,6 @@
+.nsc/
+out/*
+!out/values-auth.yaml
+test/.cluster/
+__pycache__/
+backups/

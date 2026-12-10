@@ -1,26 +1,29 @@
 {
-  "name": "zc8-web",
-  "version": "0.1.0",
+  "name": "telemetry",
+  "version": "0.0.0",
   "private": true,
+  "license": "Apache-2.0",
+  "workspaces": [
+    "apps/**/*",
+    "packages/**/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
-  "dependencies": {
-    "next": "16.0.3",
-    "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "build": "turbo run build",
+    "dev": "bash scripts/dev.sh",
+    "dev:apps": "dotenv -e .env -- turbo run dev",
+    "dev:down": "cd infra/docker && docker compose --profile postgres --profile media --profile observability stop",
+    "dev:logs": "cd infra/docker && docker compose logs -f --tail=50",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "release": "docker buildx bake -f docker-bake.hcl --push release"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.0.3",
-    "tailwindcss": "^4",
-    "typescript": "^5"
+    "dotenv-cli": "^7.4.4",
+    "turbo": "^2.6.1"
+  },
+  "packageManager": "pnpm@11.12.0",
+  "engines": {
+    "node": ">=20"
   }
 }

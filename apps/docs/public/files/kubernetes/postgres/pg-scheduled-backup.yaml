@@ -1,0 +1,19 @@
+# Daily base backup of pg-main (WAL is archived continuously anyway).
+# Replaces pg-main-weekly (Nov 2026). Schedule has 6 fields, seconds first, in UTC:
+# 23:00 UTC = 20:00 São Paulo — before NATS's 23:30 backup and the 00:00 off-site copy.
+#   kubectl apply -f pg-scheduled-backup.yaml
+#   kubectl -n postgres get backups.postgresql.cnpg.io     # newest: completed
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: pg-main-daily
+  namespace: postgres
+spec:
+  schedule: "0 0 23 * * *"
+  backupOwnerReference: self    # Backup objects belong to this ScheduledBackup (see README §8)
+  cluster:
+    name: pg-main
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+  immediate: true               # also take one right away when created

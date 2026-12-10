@@ -1,0 +1,44 @@
+# Prometheus storage, same pattern as pg-pool / nats-pool.
+# Metrics can be rebuilt (they are re-scraped), so 2 copies are enough.
+#   kubectl apply -f 00-monitoring-storage.yaml
+#   kubectl -n rook-ceph get cephblockpool monitoring-pool    # PHASE: Ready
+apiVersion: ceph.rook.io/v1
+kind: CephBlockPool
+metadata:
+  name: monitoring-pool
+  namespace: rook-ceph
+spec:
+  failureDomain: host
+  replicated:
+    size: 2
+  # Hard ceiling on what the pool stores (before its 2 copies). Was 20Gi. With 7 days of data the
+  # volume stores ~6-6.5 GiB: lower this to 9Gi only once `ceph df` shows it (README §2.3, step 5) --
+  # a quota below what is stored blocks writes and stalls Prometheus.
+  quotas:
+    maxSize: 12Gi
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: rook-ceph-block-monitoring
+provisioner: rook-ceph.rbd.csi.ceph.com
+parameters:
+  clusterID: rook-ceph
+  pool: monitoring-pool
+  imageFormat: "2"
+  imageFeatures: layering,fast-diff,object-map,deep-flatten,exclusive-lock
+  csi.storage.k8s.io/provisioner-secret-name: rook-csi-rbd-provisioner
+  csi.storage.k8s.io/provisioner-secret-namespace: rook-ceph
+  csi.storage.k8s.io/controller-expand-secret-name: rook-csi-rbd-provisioner
+  csi.storage.k8s.io/controller-expand-secret-namespace: rook-ceph
+  csi.storage.k8s.io/node-stage-secret-name: rook-csi-rbd-node
+  csi.storage.k8s.io/node-stage-secret-namespace: rook-ceph
+  csi.storage.k8s.io/fstype: ext4
+reclaimPolicy: Retain
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer
+# Blocks Prometheus deletes (old data) go back to Ceph; without it they stay allocated in the pool.
+# StorageClass fields are immutable: to add this to an existing class, delete and re-apply it (existing
+# volumes keep working; give them the option on their PV -- README §2.3).
+mountOptions:
+  - discard

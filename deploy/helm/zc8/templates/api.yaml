@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zc8-api
+  labels: {{- include "zc8.labels" . | nindent 4 }}
+    app.kubernetes.io/name: api
+spec:
+  replicas: {{ .Values.api.replicas }}
+  selector: { matchLabels: { app.kubernetes.io/name: api } }
+  template:
+    metadata:
+      labels: {{- include "zc8.labels" . | nindent 8 }}
+        app.kubernetes.io/name: api
+    spec:
+      containers:
+        - name: api
+          image: {{ include "zc8.image" (dict "root" . "name" "api") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ containerPort: 3333, name: http }]
+          env:
+            {{- include "zc8.commonEnv" . | nindent 12 }}
+            - { name: PUBLIC_URL, value: {{ .Values.publicUrl | quote }} }
+            - { name: NATS_JWT_ISSUER, value: {{ .Values.publicUrl | quote }} }
+            {{- with .Values.secrets.betterAuthSecretKey }}
+            - name: BETTER_AUTH_SECRET
+              valueFrom: { secretKeyRef: { name: {{ $.Values.secrets.name }}, key: {{ . }} } }
+            {{- end }}
+            {{- if .Values.influxdb.host }}
+            - { name: INFLUXDB_HOST, value: {{ .Values.influxdb.host | quote }} }
+            - name: INFLUXDB_TOKEN
+              valueFrom: { secretKeyRef: { name: {{ .Values.influxdb.tokenSecret.name }}, key: {{ .Values.influxdb.tokenSecret.key }} } }
+            {{- end }}
+            {{- if .Values.api.natsKeysFromSecret }}
+            - { name: NATS_API_CREDS, value: /keys/api.creds }
+            - { name: NATS_SENTINEL_CREDS, value: /keys/sentinel.creds }
+            - { name: NATS_BROWSER_SIGNING_KEY, value: /keys/browser-signing.pem }
+            {{- end }}
+            {{- range $k, $v := .Values.api.extraEnv }}
+            - { name: {{ $k }}, value: {{ $v | quote }} }
+            {{- end }}
+            {{- if .Values.monitoring.prometheusUrl }}
+            - { name: PROMETHEUS_URL, value: {{ .Values.monitoring.prometheusUrl | quote }} }
+            {{- end }}
+            - { name: ZC8_VERSION, value: {{ .Values.image.tag | quote }} }
+          # liveness never checks dependencies; readiness = config loaded + Postgres answers (D52)
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20, failureThreshold: 6 }
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          {{- if .Values.api.natsKeysFromSecret }}
+          volumeMounts: [{ name: keys, mountPath: /keys, readOnly: true }]
+          {{- end }}
+      securityContext: { fsGroup: 1000 }
+      {{- if .Values.api.natsKeysFromSecret }}
+      volumes:
+        - name: keys
+          secret:
+            secretName: {{ .Values.nats.keysSecret }}
+            items:
+              - { key: api.creds, path: api.creds }
+              - { key: sentinel.creds, path: sentinel.creds }
+              - { key: browser-signing.pem, path: browser-signing.pem }
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: zc8-api
+  labels: {{- include "zc8.labels" . | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/name: api }
+  ports: [{ port: 3333, targetPort: http, name: http }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: zc8-api }
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app.kubernetes.io/name: api } }
+{{- if .Values.api.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: zc8-api }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: zc8-api }
+  minReplicas: {{ .Values.api.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.api.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: {{ .Values.api.autoscaling.targetCPU }} } }
+{{- end }}

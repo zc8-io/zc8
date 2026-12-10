@@ -1,0 +1,43 @@
+---
+title: "Dispositivos, equipamentos, locais e pontos"
+description: "Cinco coisas diferentes -- o item do inventário, o dispositivo, o local, o ponto de medição e o equipamento -- e o histórico de instalação que as liga; tipos de sensor e suas unidades SI."
+---
+import BlockDiagram from "../../../../components/BlockDiagram.tsx";
+
+Onde as coisas estão é uma só árvore, e cada tipo de coisa tem um app que a cria (D93, D94):
+
+<BlockDiagram name="devices" lang="pt-BR" />
+
+- **Uma só entrada:** todo dispositivo é cadastrado uma vez, por um serviço, só a partir dos modelos do catálogo -- de Dispositivos, do Inventário (*Receber dispositivo*, o mesmo formulário) ou importado de um network server, uma câmera, um carregador ou um drone. Dispositivos virtuais (calculados, sem hardware) não têm item.
+- **Item do inventário** (Inventário): uma caixa física que você possui -- número, série, com quem está, onde fica guardada, situação. Todo dispositivo e todo equipamento tem exatamente um; nada mais tem.
+- **Dispositivo** (Dispositivos): a caixa que **envia dados**. Seu modelo (qual decodificador), como se conecta (chaves LoRaWAN, credenciais NATS), seus sensores e comandos.
+- **Local** (Smart Buildings, criado só pelos seus gestores): uma parte fixa do mundo -- campus › prédio › andar › sala / área comum, e áreas externas (um campo de futebol, uma lavoura, um estacionamento). Campi, prédios e áreas podem ter um **contorno** desenhado no mapa. Um **espaço** é um local que as pessoas usam -- uma sala, uma área comum ou uma área externa com um uso: tem capacidade e pode ser reservado.
+- **Ponto de medição** (criado ao instalar um medidor, em Dispositivos): *o que é medido, e onde* -- "Entrada de água – Bloco A", "Quadro geral – circuito 3". Fica num local ou num equipamento (um quadro). As Centrais de Água e Energia e os totais dos medidores seguem o ponto, então trocar o medidor não quebra o histórico. Um ponto não é algo que você possui: não tem item.
+- **Equipamento** (Inventário, ou os apps que o modelam: Irrigação, Manufatura, Bancadas de teste): algo que você possui e que **não envia dados sozinho** -- um hidrômetro mecânico, um quadro elétrico, um reservatório, uma bomba, um veículo, um motor. Fica num local, num ponto ou em outro equipamento. Um equipamento **móvel** (um veículo) está onde o GPS do dispositivo instalado nele disser.
+- **Armazenamento** (Inventário): armários, prateleiras e caixas dentro de um local, onde o estoque fica.
+- **Instalações:** um dispositivo é instalado num ponto, num equipamento ou direto num local (um sensor de sala). Cada mudança fecha a instalação aberta e abre a próxima; os **posicionamentos** fazem o mesmo com as mudanças de um equipamento. Assim, o local de um dispositivo nunca é digitado: dispositivo → ponto / equipamento → árvore de locais, em qualquer momento. As leituras guardam onde o dispositivo estava na hora, então mover um sensor não move seus dados antigos.
+
+**Uma caixa, um registro.** Uma caixa que envia dados é um dispositivo; uma que não envia é um equipamento -- nunca os dois:
+
+| Caso | Registros |
+| --- | --- |
+| Contador de pulsos (EM300-DI) num hidrômetro mecânico | ponto "Entrada de água" › equipamento *hidrômetro* (item) › dispositivo *EM300-DI* (item) |
+| Hidrômetro LoRaWAN (rádio embutido) | ponto "Entrada de água" › dispositivo (item). "Hidrômetro" vem do modelo do catálogo (`equipment_type`) |
+| Medidor de energia KS3000 (LoRa ou Wi-Fi embutido) | ponto "Circuito 3" no quadro (equipamento) › dispositivo (item) |
+| UC100 lendo três medidores Modbus num barramento RS485 | o UC100 (dispositivo) no quadro; cada medidor é um equipamento no seu ponto; o sensor de cada canal Modbus aponta para o seu medidor (`sensors.asset_id`) |
+| Sensor de sala (WS101, AM103, VS135) | dispositivo instalado direto na sala (a sala é o ponto) |
+
+No código, **asset** (`public.assets`, `asset_id`) quer dizer qualquer nó desta árvore -- um local, um ponto ou um
+equipamento. As telas nunca dizem "ativo".
+
+<BlockDiagram name="lifecycle" lang="pt-BR" />
+
+O número de um item pertence a ele desde o dia em que é recebido. Com as etiquetas da própria organização ele fica
+*a etiquetar* até a etiqueta ser lida; dar esse número a um dispositivo depois liga os dois.
+
+## Tipos de sensor e unidades
+
+Um **tipo de sensor** (`air_temp`, `co2`, `energy_a_plus`...) é o que um decodificador emite. Cada um tem **uma
+unidade**, em símbolos SI quando se aplica (°C, %, V, A, W, kW·h, lx, µg/m³...), ou uma natureza quando não tem
+(contagem, liga/desliga, código, leitura bruta, índice). A unidade é definida junto aos decodificadores e eles
+convertem para ela; as leituras são gravadas e enviadas **sem** unidade, e as telas mostram a unidade do tipo.

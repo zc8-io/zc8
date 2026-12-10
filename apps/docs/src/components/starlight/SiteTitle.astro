@@ -1,0 +1,42 @@
+---
+// Header, next to the logo: the release these docs (and their served files) belong to (D70, D87).
+// ZC8_VERSION at a release build; otherwise the repo's VERSION file + "-dev" (src/version.mjs).
+import Default from "@astrojs/starlight/components/SiteTitle.astro";
+import { zc8Version } from "../../version.mjs";
+
+const label = `v${zc8Version()}`;
+const lang = Astro.locals.starlightRoute.lang;
+const href = `${import.meta.env.BASE_URL.replace(/\/$/, "")}${lang === "pt-BR" ? "/pt-br" : ""}/reference/versions/`;
+---
+
+<div class="title-with-version">
+  <Default><slot /></Default>
+  <a class="version" href={href} title="Tested versions">{label}</a>
+</div>
+
+<style>
+  .title-with-version {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .version {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    height: 1.375rem;
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    color: var(--sl-color-gray-2);
+    background: var(--sl-color-gray-6);
+    box-shadow: inset 0 0 0 1px var(--sl-color-hairline-light);
+  }
+  .version:hover {
+    color: var(--sl-color-white);
+  }
+</style>

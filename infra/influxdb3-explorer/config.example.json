@@ -1,0 +1,6 @@
+{
+  "DEFAULT_INFLUX_SERVER": "http://influxdb3-core:8181",
+  "DEFAULT_INFLUX_DATABASE": "zc2x",
+  "DEFAULT_API_TOKEN": "apiv3_<the influxdb3-core admin token>",
+  "DEFAULT_SERVER_NAME": "InfluxDB 3 Core"
+}

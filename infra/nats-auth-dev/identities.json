@@ -1,0 +1,29 @@
+{
+  "devices": {
+    "01a1d35fa1337db38bb999a4013a20d1": {
+      "org": "01a1d35cd3c77000bbe9533699142eb1",
+      "active": true,
+      "secret_sha256": "47374535b7d40d4ddc8728123334d2263eb43c6e184bd476e6ec7be119c86d9f"
+    }
+  },
+  "shares": {},
+  "memberships": {
+    "01a1d35cd38a7000b0d360914c0df3bd": {
+      "01a1d35cd3c77000bbe9533699142eb1": {
+        "role": "owner",
+        "teams": [
+          "01a1d35cd3e07000bf0ee1215c797723",
+          "01a1d35cd4037000b08622c0e676c036"
+        ]
+      }
+    },
+    "01a1d35cd42b70009c051686cfff36d1": {
+      "01a1d35cd3c77000bbe9533699142eb1": {
+        "role": "member",
+        "teams": [
+          "01a1d35cd4037000b08622c0e676c036"
+        ]
+      }
+    }
+  }
+}

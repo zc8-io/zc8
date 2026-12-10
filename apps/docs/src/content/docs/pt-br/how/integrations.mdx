@@ -1,0 +1,67 @@
+---
+title: "Integrações"
+description: "Sistemas externos com que o zc8 conversa -- network servers, armazenamento InfluxDB, encaminhamento, provedores de identidade, OpenProject, DJI e carregadores VE."
+---
+import BlockDiagram from "../../../../components/BlockDiagram.tsx";
+
+Uma **integração** é um sistema externo. Cada uma é configurada em **Administração › Integrações**, com os segredos
+guardados criptografados e nunca mostrados de novo.
+
+## Network servers (LoRaWAN)
+
+<BlockDiagram name="lorawan" lang="pt-BR" />
+
+O zc8 cria dispositivos e gateways no ChirpStack ou ThingPark, espelha o que cada servidor tem e lê seus eventos. Os
+uplinks dos dispositivos cadastrados entram no caminho dos dados; os downlinks (comandos, quadros de configuração) são
+enviados pelo servidor e confirmados pelos uplinks que vêm depois.
+
+## Armazenamento de dados (InfluxDB)
+
+<BlockDiagram name="storage" lang="pt-BR" />
+
+Os servidores InfluxDB 3 são adicionados uma vez, com seus bancos. Cada **serviço InfluxDB** grava as leituras que
+recebe, com identidade e consumidor próprios no NATS; as **rotas de armazenamento** dizem onde ficam as leituras de
+cada organização, time ou classe de dados, e as leituras as seguem.
+
+## Encaminhamento
+
+<BlockDiagram name="forwarding" lang="pt-BR" />
+
+Webhooks recebem lotes JSON assinados; encaminhamentos MQTT publicam em brokers externos. Cada serviço diz o que envia.
+
+## Outras
+
+<BlockDiagram name="other" lang="pt-BR" />
+
+- **Login (SSO):** cada organização pode usar seu próprio provedor de identidade OIDC ou SAML, e exigi-lo.
+- **OpenProject:** work packages e links do zc8 (para dispositivos, ativos, solicitações) mantidos em sincronia.
+- **DJI Pilot 2:** pareia com um código, envia telemetria pelo listener MQTT do NATS, voa as rotas do zc8 e transmite vídeo ao vivo para um agente de TV.
+- **Carregadores VE:** o zc8 é o sistema central OCPP deles (1.6J e 2.0.1): sessões, preços, cartões RFID e limites de recarga inteligente.
+
+## Construindo sobre o zc8
+
+<BlockDiagram name="developers" lang="pt-BR" />
+
+Administração › **Desenvolvedores** tem tudo para construir sobre os dados de uma organização (D90).
+
+**Chaves publicáveis (apps no navegador):**
+- Podem ir no código de um app web: só leitura, só os dispositivos escolhidos, só das origens listadas.
+- O app troca a chave por **tokens de 15 minutos** (`POST /api/v1/token`). O SDK os renova.
+
+**Chaves secretas (servidores, scripts, notebooks):** cada chave recebe escopos:
+
+| Escopo | O que permite |
+| --- | --- |
+| `read` | dispositivos, últimos valores, histórico, tipos de sensor com suas unidades SI |
+| `stream` | leituras ao vivo (Server-Sent Events) |
+| `commands` | enviar comandos e ler o status |
+| `lake` | SQL sobre o data lake; downloads CSV ou Parquet |
+| `video` | links de reprodução de 10 minutos para um stream: WebRTC e HLS para navegadores, **RTSP na rede local e SRT pela internet** para Python e detecção por IA |
+
+**Um template de app independente** (Vite + React + `@zc8/sdk`):
+- baixe-o com o `.env` preenchido, ou rode `pnpm create zc8-app meu-app --url … --key zpk1_…`;
+- ele não tem login próprio; a chave publicável limita o que ele lê.
+
+**Exportações de dados:** um arquivo Parquet diário no seu próprio bucket compatível com S3 (Integrações › Exportações de dados), para BigQuery, Snowflake, Databricks ou DuckDB.
+
+**Pague pelo uso (D91):** os planos incluem por mês uma quantidade de dados lidos, bytes baixados e minutos de vídeo. Além disso, as requisições param, ou são cobradas se a organização permitir gastar além do plano (Administração › Plano e uso, com alertas em 80 % e 100 %).

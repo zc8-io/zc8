@@ -1,0 +1,43 @@
+---
+title: "Agentes e sites"
+description: "O software do próprio zc8 nos hosts da organização -- agentes de TV, players de quiosque, PCs de laboratório -- e sites gerenciados com relay offline e atualizações assinadas."
+---
+import BlockDiagram from "../../../../components/BlockDiagram.tsx";
+
+Um **dispositivo** produz dados; um **agente** é o software do próprio zc8 num host que a organização controla. Os
+agentes discam para o zc8 (sem portas de entrada), cada um com seu token, e aparecem em **Administração › Agentes**.
+
+<BlockDiagram name="agents" lang="pt-BR" />
+
+- **Agente de TV** (`zctv-agent`): ao lado de um gateway de vídeo (MediaMTX). Recebe do zc8 suas câmeras e streams, confere se respondem, informa eventos e deixa assistir por WebRTC/HLS.
+- **Player de quiosque** (`kiozc-agent`): abre uma janela em tela cheia por monitor com o que o app Quiosque atribui.
+- **PC de laboratório** (`pc-agent`): informa se o PC está em uso e que software tem, para Edifícios Inteligentes.
+- **Agente do site** (`zc-agent`): roda um zc8 local inteiro, abaixo.
+
+## Instalar e atualizar agentes (D97)
+
+Uma regra: **software de servidor roda em contêineres; software que precisa da tela, da sessão do usuário ou do
+hardware roda como serviço nativo.**
+
+| | Como roda | Primeira instalação | Atualizações |
+| --- | --- | --- | --- |
+| Agente de TV, agente de site (e o site inteiro) | contêineres (`deploy/node`, Helm) | o compose do site ou do gateway | releases assinadas pelo agente do site: backup, verificação de saúde, rollback |
+| Player de quiosque | um serviço do usuário logado (unidade systemd de usuário, LaunchAgent, tarefa de logon do Windows) | `curl -fsSL ${PUBLIC_URL}/api/install/kiozc-agent.sh \| sh` (Windows: `irm ${PUBLIC_URL}/api/install/kiozc-agent.ps1 \| iex`) | ele mesmo, das mesmas releases assinadas: **Quiosque › Atualizar agente**, ou a cada 6 horas com `auto_update` |
+
+Um agente nativo confere a assinatura da release com as chaves embutidas nele, confere o SHA-256 do arquivo, guarda
+o binário anterior e reinicia no novo. Uma versão nova que não chega ao zc8 em três partidas é desfeita. O agente
+dos PCs de laboratório passa para o mesmo modelo em seguida.
+
+## Sites gerenciados
+
+Um **site** é um zc8 completo num local que precisa continuar funcionando sem internet. Seu agente envia os dados do
+site para a plataforma, aplica a configuração que a plataforma manda (a mesma organização e os mesmos ids de
+dispositivo), executa comandos e instala atualizações.
+
+<BlockDiagram name="sites" lang="pt-BR" />
+
+- **Offline primeiro:** as leituras ficam no NATS do próprio site enquanto o link está fora; o agente envia o acumulado ao reconectar, em ordem, e confirma cada uma só depois que a plataforma a gravou. Nada se perde nem duplica (D95).
+- **Quedas mais longas (D96):** o que o NATS do site já não guarda (7 dias) vai como arquivos: o agente exporta as horas faltantes do InfluxDB do site como Parquet e envia; o lake da plataforma acrescenta só as leituras que ainda não tem.
+- **Atualizações assinadas:** uma release é assinada com uma chave Ed25519 guardada offline (`zc-release`). O agente confere a assinatura com as próprias chaves confiáveis, faz backup, atualiza, verifica a saúde e desfaz sozinho se falhar.
+- **Quando:** as atualizações esperam aprovação e rodam na janela de manutenção do site, depois que os sites canário dão certo.
+- **Pares:** outra plataforma zc8 pode ser ligada como par: ela envia só o que compartilha (tudo, dados públicos ou dispositivos escolhidos) e não recebe atualizações nem configuração.

@@ -1,0 +1,15 @@
+{
+  "name": "create-zc8-app",
+  "version": "0.1.0",
+  "description": "Start a stand-alone web app over your zc8 data (Vite + React + the zc8 SDK): pnpm create zc8-app",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": { "create-zc8-app": "bin/create-zc8-app.mjs" },
+  "files": ["bin", "template", "LICENSE"],
+  "scripts": {
+    "sync-sdk": "node scripts/sync-sdk.mjs",
+    "check": "node scripts/sync-sdk.mjs --check",
+    "prepack": "node scripts/sync-sdk.mjs"
+  },
+  "keywords": ["zc8", "iot", "vite", "react", "template"]
+}

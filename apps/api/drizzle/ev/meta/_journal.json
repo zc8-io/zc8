@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795800000000,
+      "tag": "0000_d60_ev",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795810000000,
+      "tag": "0001_smart_charging",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795820000000,
+      "tag": "0002_ocpp201",
+      "breakpoints": true
+    }
+  ]
+}

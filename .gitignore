@@ -1,41 +1,50 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+devices.json
+assets.json
+sensors.json
+device_channels.json
+infra.json
+infra.docker.json
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+# pnpm/turbo workspace
+node_modules
+.pnpm-store
+.turbo
 
-# testing
-/coverage
+# build outputs
+.next
+dist
 
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
+# logs
+*.log
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
+pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# OS files
+.DS_Store
+Thumbs.db
 
-# vercel
-.vercel
+# --- not for the public repository (zc8) ---
+# an installation's real values (hosts, IPs, users): kept by that installation, never in git
+/ops/
+# local keys and tokens
+infra/nats-auth-dev/*.priv.pem
+infra/influxdb3-explorer/config.json
+platform/esp-idf/firmware/*/main/wifi_credentials.h
+# build output
+platform/esp-idf/firmware/*/build/
+services/input/http/http
+services/zctv-agent/zctv-agent
+services/edge/edge
+tools/device-sim/device-sim
+tools/zc-release/zc-release
+tools/kiozc-agent/dist/
+services/zc-agent/zc-agent
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# Python bytecode
+__pycache__/
+*.pyc

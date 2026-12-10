@@ -1,0 +1,50 @@
+# RTMP ingest (D66): accepts DJI streams in whatever order they send audio/video, asks zc8 whether the
+# stream key may publish, and relays each stream to MediaMTX through ffmpeg (relay.sh).
+worker_processes 1;
+error_log /dev/stderr info;
+# non-root friendly (Kubernetes runs it as nobody with a read-only root): pid and temp files in /tmp
+pid /tmp/nginx.pid;
+include /etc/nginx/modules/*.conf;
+events { worker_connections 256; }
+
+rtmp {
+  server {
+    listen 1935;
+    access_log off; # default logs/access.log is not writable (read-only root)
+    chunk_size 4096;
+    # A phone that stops sending (Wi-Fi hiccup, app in background) is dropped after 15 s, so its
+    # reconnect isn't blocked by a dead session.
+    drop_idle_publisher 15s;
+
+    application pub {
+      live on;
+      record off;
+      # The relay (a local player) gets video first, so ffmpeg always sees both tracks.
+      wait_key on;
+      wait_video on;
+      # zc8 decides (apps/api POST /api/tv/rtmp/on-publish): the stream key / publish token is the credential.
+      notify_method post;
+      on_publish ${ON_PUBLISH_URL};
+      # Only the relay may play here; viewers watch through MediaMTX (WebRTC / HLS).
+      allow play 127.0.0.1;
+      deny play all;
+      exec /usr/local/bin/relay.sh $name $args;
+      exec_kill_signal term;
+    }
+  }
+}
+
+# Statistics (inside the container only): bytes in/out and the codecs of each stream --
+#   docker exec rtmp-ingest wget -qO- http://127.0.0.1:8080/stat
+http {
+  access_log off;
+  client_body_temp_path /tmp/client_body;
+  proxy_temp_path /tmp/proxy;
+  fastcgi_temp_path /tmp/fastcgi;
+  uwsgi_temp_path /tmp/uwsgi;
+  scgi_temp_path /tmp/scgi;
+  server {
+    listen 127.0.0.1:8080;
+    location /stat { rtmp_stat all; }
+  }
+}

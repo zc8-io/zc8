@@ -1,0 +1,13 @@
+# Garage for the data lake on one machine (D89, profile lake): single node, replication_factor 1. Secrets come from
+# the environment (.env: LAKE_GARAGE_RPC_SECRET -> GARAGE_RPC_SECRET), never this file. Back the volume up off-site.
+metadata_dir = "/data/meta"
+data_dir = "/data/data"
+db_engine = "sqlite"
+replication_factor = 1
+rpc_bind_addr = "0.0.0.0:3901"
+rpc_public_addr = "garage:3901"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "0.0.0.0:3900"
+root_domain = ".s3.garage.localhost"

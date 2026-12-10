@@ -1,0 +1,28 @@
+go 1.26.5
+
+use (
+	./packages/go-agent
+	./packages/go-infra/nats
+	./packages/go-infra/postgres
+	./packages/go-infra/secrets
+	./packages/go-integration
+	./packages/go-parse
+	./packages/go-proto
+	./packages/go-update
+	./services/dispatcher
+	./services/edge
+	./services/input/http
+	./services/input/lns
+	./services/input/ocpp
+	./services/input/upload
+	./services/nats-auth
+	./services/output/data-influxdb3
+	./services/output/lake
+	./services/output/push
+	./services/parser
+	./services/zc-agent
+	./services/zctv-agent
+	./tools/device-sim
+	./tools/kiozc-agent
+	./tools/zc-release
+)

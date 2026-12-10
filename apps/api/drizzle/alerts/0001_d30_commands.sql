@@ -1,0 +1,1 @@
+ALTER TABLE "alerts"."rules" ADD COLUMN "action" jsonb;

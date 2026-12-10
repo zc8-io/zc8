@@ -1,0 +1,43 @@
+---
+title: "Devices, equipment, places and points"
+description: "Five different things -- the inventory item, the device, the place, the measurement point and the equipment -- and the installation history that ties them together; sensor types and their SI units."
+---
+import BlockDiagram from "../../../components/BlockDiagram.tsx";
+
+Where things are is one tree, and each kind of thing has one app that creates it (D93, D94):
+
+<BlockDiagram name="devices" lang="en" />
+
+- **One way in:** every device is registered once, through one service, from the catalog's models only -- from Devices, from Inventory (*Receive device*, the same form), or imported from a network server, a camera, a charger or a drone. Virtual devices (computed, no hardware) have no item.
+- **Inventory item** (Inventory): one physical box you own -- its number, serial, who holds it, where it is stored, its status. Every device and every piece of equipment has exactly one; nothing else does.
+- **Device** (Devices): the box that **sends data**. Its model (which decoder), how it connects (LoRaWAN keys, NATS credentials), its sensors and commands.
+- **Place** (Smart Buildings, created by its managers only): a fixed part of the world -- site › building › floor › room / zone, and outdoor areas (a soccer field, a crop field, a parking lot). Sites, buildings and areas can have an **outline** drawn on the map. A **space** is a place people use -- a room, a zone or an outdoor area with a use: it has a capacity and can be booked.
+- **Measurement point** (created when a meter is installed, in Devices): *what is measured, and where* -- "Water inlet – Bloco A", "Main panel – circuit 3". It sits in a place or in equipment (a panel). The Water and Energy Centers and the meter totals follow the point, so swapping the meter doesn't break the history. A point is not a thing you own: it has no item.
+- **Equipment** (Inventory, or the apps that model it: Irrigation, Manufacturing, Test benches): a thing you own that **doesn't send data itself** -- a mechanical hydrometer, an electrical panel, a water tank, a pump, a vehicle, an engine. It stands in a place, at a point or in other equipment. **Mobile** equipment (a vehicle) is wherever the GPS of the device installed on it says.
+- **Storage** (Inventory): cabinets, shelves and bins inside a place, where stock is kept.
+- **Installations:** a device is installed at a point, on equipment, or directly in a place (a room sensor). Each change closes the open installation and opens the next; **placements** do the same for equipment's moves. So a device's location is never typed in: device → point / equipment → place tree, at any moment. Readings keep where the device was at the time, so moving a sensor doesn't move its old data.
+
+**One box, one record.** A box that sends data is a device; a box that doesn't is equipment -- never both:
+
+| Case | Records |
+| --- | --- |
+| Pulse counter (EM300-DI) on a mechanical hydrometer | point "Water inlet" › equipment *hydrometer* (item) › device *EM300-DI* (item) |
+| LoRaWAN hydrometer (radio built in) | point "Water inlet" › device (item). "Hydrometer" comes from its catalog model (`equipment_type`) |
+| KS3000 energy meter (LoRa or Wi-Fi built in) | point "Circuit 3" in the panel (equipment) › device (item) |
+| UC100 reading three Modbus meters on one RS485 bus | the UC100 (device) on the panel; each meter is equipment at its own point; each Modbus channel's sensor points to its meter (`sensors.asset_id`) |
+| Room sensor (WS101, AM103, VS135) | device installed directly in the room (the room is the point) |
+
+In the code, **asset** (`public.assets`, `asset_id`) means any node of this tree -- a place, a point or equipment. The
+screens never say "asset".
+
+<BlockDiagram name="lifecycle" lang="en" />
+
+An item's number belongs to it from the day it is received. With the organization's own labels it stays *to be labeled*
+until the label is scanned; giving that number to a device later links the two.
+
+## Sensor types and units
+
+A **sensor type** (`air_temp`, `co2`, `energy_a_plus`...) is what a decoder emits. Each has **one unit**, in SI
+symbols where one applies (°C, %, V, A, W, kW·h, lx, µg/m³...), or a kind when it has none (count, on/off, code,
+raw reading, index). The unit is defined next to the decoders and the decoders convert to it; readings are stored
+and sent **without** units, and the screens show the type's unit.

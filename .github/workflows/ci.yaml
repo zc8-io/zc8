@@ -1,0 +1,100 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - develop
+
+jobs:
+  # Computes which of the buildable images actually need rebuilding — a push
+  # touching only services/parser shouldn't also rebuild api.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'apps/api/**'
+              - 'packages/zc8-assets/**'
+              - 'packages/zc8-types/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
+              - 'pnpm-lock.yaml'
+              - 'turbo.json'
+            parser:
+              - 'packages/go-parse/**'
+              - 'packages/go-proto/**'
+              - 'packages/go-infra/**'
+              - 'services/parser/**'
+              - 'go.work'
+              - 'go.work.sum'
+            lake:
+              - 'packages/go-parse/**'
+              - 'packages/go-proto/**'
+              - 'packages/go-infra/**'
+              - 'services/output/lake/**'
+
+      - name: Build matrix of changed services
+        id: set-matrix
+        run: |
+          matrix='[]'
+          add() {
+            matrix=$(jq -c --arg name "$1" --arg context "$2" --arg dockerfile "$3" --arg image "$4" \
+              '. + [{"name":$name,"context":$context,"dockerfile":$dockerfile,"image":$image}]' <<< "$matrix")
+          }
+          [ "${{ steps.filter.outputs.api }}" = "true" ] && add api . apps/api/Dockerfile telemetry-apps-api
+          [ "${{ steps.filter.outputs.parser }}" = "true" ] && add parser . services/parser/Dockerfile telemetry-services-parser
+          [ "${{ steps.filter.outputs.lake }}" = "true" ] && add lake . services/output/lake/Dockerfile telemetry-services-output-lake
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "Changed services: $matrix"
+
+  # D89/D90 checks that need no registry: the lake writer's and the parser's tests (incl. the Helm copy of
+  # infra/lake/init.sh) and the template's copy of the SDK.
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.26.5" }
+      - run: cd services/output/lake && go vet ./... && go test ./...
+      - run: cd services/parser && go test ./...
+      - run: cd packages/go-parse && go test ./record/
+      - run: node packages/create-zc8-app/scripts/sync-sdk.mjs --check
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.matrix != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: ${{ fromJSON(needs.changes.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to DockerHub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.service.name }}
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ matrix.service.context }}
+          file: ${{ matrix.service.dockerfile }}
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.service.image }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service.name }}

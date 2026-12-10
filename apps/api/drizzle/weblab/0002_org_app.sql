@@ -1,0 +1,1 @@
+ALTER TABLE "weblab"."rigs" ALTER COLUMN "team_id" DROP NOT NULL;

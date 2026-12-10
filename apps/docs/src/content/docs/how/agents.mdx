@@ -1,0 +1,43 @@
+---
+title: "Agents and sites"
+description: "zc8's own software on the organization's hosts -- TV agents, kiosk players, lab PCs -- and managed sites with offline relay and signed updates."
+---
+import BlockDiagram from "../../../components/BlockDiagram.tsx";
+
+A **device** produces data; an **agent** is zc8's own software on a host the organization controls. Agents dial out to
+zc8 (no inbound ports), each with its own token, and show up in **Administration › Agents**.
+
+<BlockDiagram name="agents" lang="en" />
+
+- **TV agent** (`zctv-agent`): beside a video gateway (MediaMTX). Gets its cameras and streams from zc8, checks they answer, reports events, and lets viewers watch through WebRTC/HLS.
+- **Kiosk player** (`kiozc-agent`): opens one full-screen window per monitor with what the Kiosk app assigns.
+- **Lab PC** (`pc-agent`): reports whether the PC is in use and what software it has, for Smart Buildings.
+- **Site agent** (`zc-agent`): runs a whole local zc8, below.
+
+## Installing and updating agents (D97)
+
+One rule: **server software runs in containers; software that needs the screen, the user's session or the hardware
+runs as a native service.**
+
+| | How it runs | First install | Updates |
+| --- | --- | --- | --- |
+| TV agent, site agent (and the whole site) | containers (`deploy/node`, Helm) | the site or gateway's compose file | signed releases through the site agent: backup, health check, rollback |
+| Kiosk player | a service of the logged-in user (systemd user unit, LaunchAgent, Windows logon task) | `curl -fsSL ${PUBLIC_URL}/api/install/kiozc-agent.sh \| sh` (Windows: `irm ${PUBLIC_URL}/api/install/kiozc-agent.ps1 \| iex`) | itself, from the same signed releases: **Kiosk › Update agent**, or every 6 hours with `auto_update` |
+
+A native agent checks a release's signature with the keys built into it, checks the file's SHA-256, keeps the
+previous binary and restarts into the new one. A new version that doesn't reach zc8 within three starts is put
+back. The lab PC agent moves to the same model next.
+
+## Managed sites
+
+A **site** is a full zc8 at a location that must keep working without the internet. Its agent relays the site's data to
+the platform, applies the configuration the platform sends (the same organization and device ids), runs commands and
+installs updates.
+
+<BlockDiagram name="sites" lang="en" />
+
+- **Offline first:** readings stay in the site's own NATS while the link is down; the agent sends the backlog on reconnect, in order, and acknowledges each one only after the platform stored it. Nothing is lost or doubled (D95).
+- **Longer outages (D96):** what the site's NATS no longer holds (7 days) is sent as files: the agent exports the missing hours from the site's InfluxDB as Parquet and uploads them; the platform's lake adds only the readings it doesn't have.
+- **Signed updates:** a release is signed with an Ed25519 key kept offline (`zc-release`). The agent checks the signature with its own trusted keys, backs up, updates, checks health and rolls back by itself on failure.
+- **When:** updates wait for approval and run in the site's maintenance window, after the canary sites succeed.
+- **Peers:** another zc8 platform can be linked as a peer: it relays only what it shares (everything, public data, or chosen devices) and takes no updates or configuration.

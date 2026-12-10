@@ -1,0 +1,58 @@
+# A zc8 video gateway on its own host (Kubernetes > Video gateways in the docs; D32, D66, D71) -- e.g. a
+# small server in a campus rack, on the same LAN as the cameras it pulls. The same three containers as the
+# dev stack, deploy/node and the Helm chart's gateway pod: MediaMTX, its agent, the RTMP ingest. Nothing
+# needs to reach it from zc8: the agent and the ingest only dial out to ZC8_API_URL. Viewers must reach
+# this host's 8889 (WHEP), 8888 (HLS) and 8189 UDP/TCP (media) -- directly, through the campus firewall,
+# or through an edge for 8889/8888 + TURN for media. DJI apps push to 1935.
+#
+#   1. zc8 > Administration > ZCTV agents > Add ZCTV agent: name, the URLs viewers use (e.g.
+#      https://rtc-scs.example.edu.br, https://hls-scs.example.edu.br), copy the token (shown once)
+#   2. next to this file: mediamtx.yml (curl -fsSO "$DOCS/files/media/mediamtx.yml") and a .env:
+#        ZC8_API_URL=https://zc8.example.edu.br
+#        ZCTV_TOKEN=ztv1_...
+#        MEDIA_PUBLIC_HOSTS=rtc-scs.example.edu.br,203.0.113.10   # or set them in zc8 (the agent's public addresses)
+#        ZC8_REGISTRY=ghcr.io/your-org  ZC8_VERSION=1.4.0       # where the zc8 images come from
+#   3. docker compose -f gateway-compose.yaml up -d
+#
+# Host networking: no Docker NAT in front of WebRTC's UDP port, and the three share localhost.
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:1.21.3
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+      - mediamtx-logs:/logs # D77: the agent asks MediaMTX to log here too, and reads it
+    environment:
+      - MTX_WEBRTCADDITIONALHOSTS=${MEDIA_PUBLIC_HOSTS:-${PUBLIC_HOSTS:?set MEDIA_PUBLIC_HOSTS in .env}}
+
+  zctv-agent:
+    image: ${ZC8_REGISTRY:-zc8}/zctv-agent:${ZC8_VERSION:-dev}
+    restart: unless-stopped
+    network_mode: host
+    depends_on: [mediamtx]
+    environment:
+      - ZC8_API_URL=${ZC8_API_URL:?set ZC8_API_URL in .env}
+      - ZCTV_TOKEN=${ZCTV_TOKEN:?set ZCTV_TOKEN in .env}
+      - HEALTH_LISTEN=:9995 # /healthz + /metrics (gateway totals) for a Prometheus that can reach this host
+      # NATS (D74): empty = the address zc8 gives the agent (its public /nats, through the edge). Host
+      # networking also lets the agent find cameras on this LAN (ONVIF discovery is multicast).
+      - NATS_URL=${NATS_URL:-}
+      - MEDIAMTX_LOG_FILE=/logs/mediamtx.log # D77: MediaMTX's log, readable from zc8
+    volumes:
+      - zctv-agent-state:/var/lib/zctv-agent # kept remote updates (D77)
+      - mediamtx-logs:/logs
+
+  rtmp-ingest:
+    image: ${ZC8_REGISTRY:-zc8}/rtmp-ingest:${ZC8_VERSION:-dev}
+    restart: unless-stopped
+    network_mode: host
+    depends_on: [mediamtx]
+    environment:
+      - ON_PUBLISH_URL=${ZC8_API_URL:?set ZC8_API_URL in .env}/api/tv/rtmp/on-publish
+      - MEDIAMTX_HOST=127.0.0.1
+
+volumes:
+  zctv-agent-state:
+  mediamtx-logs: # tmpfs owned by the agent's user, capped at 16 MB
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=16m,uid=65534,gid=65534,mode=0755" }

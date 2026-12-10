@@ -1,0 +1,16 @@
+---
+title: "Tenants, apps and access"
+description: "Organizations, teams, apps and grants, and how zc8 enforces who sees what, in the API, the database and NATS."
+---
+import BlockDiagram from "../../../components/BlockDiagram.tsx";
+
+An **organization** is a tenant: it owns its devices, assets and data. **Teams** live inside it. **Apps** belong to the
+organization; a team gets a **grant** on an app (a role and a scope), never a copy.
+
+<BlockDiagram name="access" lang="en" />
+
+- **Sign-in:** a password, or the organization's own identity provider (SSO), set per organization. Signing up grants nothing by itself; an organization admin invites.
+- **One resolver:** every data route asks one function (`appView`) what the caller may see. The org's main view is the org minus devices restricted to other teams; a team's view is its grant.
+- **The database too:** each request reads and writes as role `zc8_tenant` with its organization set, so PostgreSQL hides other organizations' rows even if a route forgot a filter.
+- **NATS:** devices, agents and browsers log in with their own tokens; `nats-auth` gives each only its own subjects. A browser gets a short-lived token from the API for live charts.
+- **Public pages:** only the organization and team home pages, shared dashboards (`/s/{token}`) and WebLab watch links are public. Every app is private.

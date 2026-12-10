@@ -1,0 +1,36 @@
+# Banco de dados PostgreSQL de desenvolvimento em contêiner.
+#
+# Subir:    docker compose up -d
+# Parar:    docker compose down          (os dados FICAM no volume "pgdata")
+# Zerar:    docker compose down -v       (apaga o volume — cuidado!)
+# Logs:     docker compose logs -f postgres
+#
+# Requisito: Docker instalado no WSL (sudo apt install docker.io) ou
+# Docker Desktop no Windows com integração WSL habilitada.
+#
+# ATENÇÃO: se o PostgreSQL nativo do WSL estiver rodando, a porta 5432 já está
+# ocupada — desligue-o antes: sudo systemctl disable --now postgresql
+# A API não muda nada: o DATABASE_URL em apps/api/.env já aponta para
+# postgres://zc8:zc8@localhost:5432/zc8
+services:
+  postgres:
+    image: postgres:18
+    container_name: zc8-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zc8
+      POSTGRES_PASSWORD: zc8
+      POSTGRES_DB: zc8
+    ports:
+      - "5432:5432"
+    volumes:
+      # Na imagem postgres:18 o diretório de dados vive em /var/lib/postgresql
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U <cipa-user> -d <cipa-database>"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

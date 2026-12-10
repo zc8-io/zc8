@@ -1,0 +1,94 @@
+{{- /* One Deployment per Go pipeline service (services/*): scale each on its own. */}}
+{{- range $name, $s := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zc8-{{ $name }}
+  labels: {{- include "zc8.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+spec:
+  replicas: {{ $s.replicas }}
+  selector: { matchLabels: { app.kubernetes.io/name: {{ $name }} } }
+  template:
+    metadata:
+      labels: {{- include "zc8.labels" $ | nindent 8 }}
+        app.kubernetes.io/name: {{ $name }}
+    spec:
+      containers:
+        - name: {{ $name }}
+          image: {{ include "zc8.image" (dict "root" $ "name" $name) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          env:
+            {{- include "zc8.commonEnv" $ | nindent 12 }}
+            {{- with (include "zc8.instanceVar" $name) }}
+            # replica name = the pod's own name
+            - name: {{ . }}
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            {{- end }}
+            {{- if $s.creds }}
+            - { name: NATS_CREDS, value: /keys/{{ $s.creds }} }
+            {{- end }}
+            {{- if $s.sentinel }}
+            - { name: NATS_SENTINEL_CREDS, value: /keys/sentinel.creds }
+            {{- end }}
+            {{- if $s.authCallout }}
+            - { name: AUTH_SERVICE_CREDS, value: /keys/auth-service.creds }
+            - { name: AUTH_SIGNING_SEED, value: /keys/auth-signing.nk }
+            - { name: AUTH_XKEY_SEED, value: /keys/auth-xkey.nk }
+            - { name: SK_DEVICE, value: /keys/sk-device.nk }
+            - { name: SK_MEMBER, value: /keys/sk-member.nk }
+            - { name: SK_ORGADMIN, value: /keys/sk-orgadmin.nk }
+            - { name: SK_PUBLIC, value: /keys/sk-public.nk }
+            - { name: SK_SERVICE, value: /keys/sk-service.nk }
+            - { name: APP_ACCOUNT, value: /keys/app-account.pub }
+            - { name: AUTH_ACCOUNT, value: /keys/auth-account.pub }
+            - { name: BETTER_AUTH_JWKS_URL, value: "http://zc8-api:3333/api/.well-known/jwks.json" }
+            - { name: BETTER_AUTH_ISSUER, value: {{ $.Values.publicUrl | quote }} }
+            {{- end }}
+            {{- range $k, $v := $s.env }}
+            - { name: {{ $k }}, value: {{ $v | quote }} }
+            {{- end }}
+          ports:
+            - { containerPort: 9464, name: metrics }
+            {{- if $s.port }}
+            - { containerPort: {{ $s.port }}, name: http }
+            {{- end }}
+          # /metrics, /healthz, /readyz on :9464 (packages/go-infra/nats/obs, D52): liveness = the
+          # process answers; readiness = its NATS connection (and Postgres, where it has one) is up.
+          livenessProbe: { httpGet: { path: /healthz, port: metrics }, periodSeconds: 20, failureThreshold: 6 }
+          readinessProbe: { httpGet: { path: /readyz, port: metrics }, periodSeconds: 10 }
+          resources: {{- toYaml $s.resources | nindent 12 }}
+          volumeMounts: [{ name: keys, mountPath: /keys, readOnly: true }]
+      volumes:
+        - name: keys
+          secret: { secretName: {{ $.Values.nats.keysSecret }} }
+{{- if $s.port }}
+---
+apiVersion: v1
+kind: Service
+metadata: { name: zc8-{{ $name }} }
+spec:
+  selector: { app.kubernetes.io/name: {{ $name }} }
+  ports: [{ port: {{ $s.port }}, targetPort: http, name: http }]
+{{- end }}
+{{- if and $s.keda $s.keda.enabled }}
+---
+# Scale on JetStream backlog (KEDA): more pending messages on the consumer -> more replicas.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: { name: zc8-{{ $name }} }
+spec:
+  scaleTargetRef: { name: zc8-{{ $name }} }
+  minReplicaCount: {{ $s.keda.minReplicas }}
+  maxReplicaCount: {{ $s.keda.maxReplicas }}
+  triggers:
+    - type: nats-jetstream
+      metadata:
+        natsServerMonitoringEndpoint: {{ $.Values.nats.monitoringEndpoint | default "nats.nats.svc:8222" | quote }}
+        account: {{ $.Values.nats.appAccount | default "$G" | quote }}
+        stream: {{ $s.keda.stream }}
+        consumer: {{ $s.keda.consumer }}
+        lagThreshold: {{ $s.keda.lagThreshold | quote }}
+{{- end }}
+{{- end }}

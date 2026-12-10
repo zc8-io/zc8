@@ -1,0 +1,12 @@
+# dependencies
+node_modules/
+
+# vite
+dist/
+dist-ssr/
+
+# misc
+*.tsbuildinfo
+
+# env files
+.env*.local

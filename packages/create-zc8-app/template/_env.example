@@ -1,0 +1,5 @@
+# Your zc8 address and a PUBLISHABLE key (zpk1_...): Administration › Developers › New publishable key.
+# A publishable key is public (it ships in the app) -- it can only read the devices it lists, from the origins it
+# lists (add http://localhost:5173 for development). Never put a secret key (zk1_...) here.
+VITE_ZC8_URL=https://zc8.example.com
+VITE_ZC8_KEY=zpk1_

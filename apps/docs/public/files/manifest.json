@@ -1,0 +1,135 @@
+{
+  "version": "dev",
+  "files": [
+    {
+      "path": "backups/gitignore",
+      "size": 154,
+      "sha256": "ce2729e41c467e74db5d0671d00947b7b9522f3de351dc644ff5f2fb335dfc4d"
+    },
+    {
+      "path": "backups/logrotate.conf",
+      "size": 350,
+      "sha256": "f0d88288de90b7274bb7d7dec7eb31afe329167410be2ab72f406c52a35078d0"
+    },
+    {
+      "path": "backups/offsite-backup.sh",
+      "size": 5471,
+      "sha256": "8c28641d57d2256873984104e2c59a7d1fc6bbf8f8ae224eb01ff08cba6c5c31"
+    },
+    {
+      "path": "kubernetes/monitoring/00-monitoring-storage.yaml",
+      "size": 1832,
+      "sha256": "8aa12635d7253621dcabe9f20483bc5017a1f502611f6a5b9f0df62e5bcb412f"
+    },
+    {
+      "path": "kubernetes/monitoring/check-cluster.sh",
+      "size": 2724,
+      "sha256": "c4b1c38c0108231cecafaf25bf20e49bda5e322c9638b14f7f172c2f7482d11b"
+    },
+    {
+      "path": "kubernetes/monitoring/values-kps.yaml",
+      "size": 5566,
+      "sha256": "076e5a97d937679057d1f09895041329b2e55cf3db54c5c3a082717f56028626"
+    },
+    {
+      "path": "kubernetes/monitoring/verify-kps.sh",
+      "size": 17812,
+      "sha256": "c9f06ced9d84490d9c8db5a41dc53e860ad12daa1acba092d09477ec9602d3f1"
+    },
+    {
+      "path": "kubernetes/nats/00-nats-storage.yaml",
+      "size": 1452,
+      "sha256": "71b2ec46e39d1e059660327ed2ffde1a27f129cf56b118e4f1d463bde036c346"
+    },
+    {
+      "path": "kubernetes/nats/01-bootstrap-auth.sh",
+      "size": 9597,
+      "sha256": "bb480ee439f3cad50f2dcb180a0fe7b5421b9e584432b6e76883ddb55e98e756"
+    },
+    {
+      "path": "kubernetes/nats/02-tls.yaml",
+      "size": 2198,
+      "sha256": "1a0ef9860f08d74d3f7ae5e0e97138b75f65e03daf6c92157a738f1c0b25a8c4"
+    },
+    {
+      "path": "kubernetes/nats/03-streams.sh",
+      "size": 3136,
+      "sha256": "31b20315e476f4c29037b36e59a8e607434a3fe1f0cf6c08f3381737e828501d"
+    },
+    {
+      "path": "kubernetes/nats/05-networkpolicy.yaml",
+      "size": 1933,
+      "sha256": "30d402795da2990a6f74e3de93ca4df7e6c50c1f0e6fdf52627d3e7ae510ee02"
+    },
+    {
+      "path": "kubernetes/nats/06-backup.yaml",
+      "size": 3977,
+      "sha256": "9ed5fe4e50b0013aaf4f50ac026ba090931fcc1c2066dfdd8ec2c10929bec491"
+    },
+    {
+      "path": "kubernetes/nats/auth_callout.py",
+      "size": 7773,
+      "sha256": "e5703f895d91b529d0b25044f5c9ef8496744da38721dbccffc3438d39b0d1b6"
+    },
+    {
+      "path": "kubernetes/nats/gitignore",
+      "size": 71,
+      "sha256": "d6be089054c2fe63d8c4970e89a63cded6ee7320d5b757bd33dc8963cff72c80"
+    },
+    {
+      "path": "kubernetes/postgres/pg-cluster.yaml",
+      "size": 959,
+      "sha256": "522b7e0ab77e102ac104467eaa9e8f9509d96ba93fd232157976ad0f1504f586"
+    },
+    {
+      "path": "kubernetes/postgres/pg-db-iot.yaml",
+      "size": 161,
+      "sha256": "044286bb2918ff93a58a8695ae22bc5c92947ff340c6e2c423ddc855f7fb90f0"
+    },
+    {
+      "path": "kubernetes/postgres/pg-healthcheck.sh",
+      "size": 6267,
+      "sha256": "43e963b05b241bb8d5c9fa0ed132bf5e1fd6a141325f9ebea25e0e9234865a52"
+    },
+    {
+      "path": "kubernetes/postgres/pg-objectstore.yaml",
+      "size": 493,
+      "sha256": "a64566a7ee9de619cb946bbc7228db42c778bf05ce363f414d1a5cc48ee09c89"
+    },
+    {
+      "path": "kubernetes/postgres/pg-podmonitor.yaml",
+      "size": 746,
+      "sha256": "3de6e51082ebe4e964cc233fcfd18ed498e2feca93b9aedd810af3127981323a"
+    },
+    {
+      "path": "kubernetes/postgres/pg-pooler.yaml",
+      "size": 280,
+      "sha256": "da425aa13e3331a920765cc2a3d16fb53ad7d754999bb231874669cf65567e58"
+    },
+    {
+      "path": "kubernetes/postgres/pg-restore-test.yaml",
+      "size": 415,
+      "sha256": "52c8d398725f7cc26d6c35e8fd90b844307e3176691ae060a92d906cadc6b549"
+    },
+    {
+      "path": "kubernetes/postgres/pg-scheduled-backup.yaml",
+      "size": 792,
+      "sha256": "46e73761c76800c6680ef6cf374038a675a1c9fa2fac31cb7164988602f39361"
+    },
+    {
+      "path": "kubernetes/postgres/pg-storage.yaml",
+      "size": 948,
+      "sha256": "36aaf62a6a41e9255608ed4a9d3cae7859bc338422cb9b40c0e35bb41164a79d"
+    },
+    {
+      "path": "media/gateway-compose.yaml",
+      "size": 3023,
+      "sha256": "f5e80ac4b95f798cc8da7c4fb23ada9b3a584d96c212dd1dcfff862ebb3a4033"
+    },
+    {
+      "path": "media/mediamtx.yml",
+      "size": 2744,
+      "sha256": "f303b267f626b9756966b7c25d0f0e8c20f2f742a884c36de1681b4b57fcda32"
+    }
+  ]
+}

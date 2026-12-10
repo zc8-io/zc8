@@ -1,0 +1,610 @@
+{
+  "01a1d35fa1337db38bb999a4013a20d1": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "01a1d35cd3e07000bf0ee1215c797723",
+    "visibility": "t",
+    "device_model": "ws101",
+    "device_submodel": "",
+    "provider": "device-sim"
+  },
+  "019f708d1d7f7d249029e84713cddb96": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "lnv3_sm3dl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019b9ae3337e7fa09b723861f0e6c6bd": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ws101_sos",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be6ebb5bc7669af5c488132dceadb": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019b08df26e771b58df656c2e954ac91": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_wifi",
+    "device_submodel": "",
+    "provider": "ip"
+  },
+  "019be6ebb5bc7cb89ed11467f311ebf8": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be6ebb5bc77deb0589d4a78419e1a": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019f9a9872367b88a6ac45dd0728d16e": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a0257bb9b5700dbe9725ea21b44086": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fce87467346af7a6ac21e3b7a93": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc100",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fbdc61a73bb9c7a2d9812885f03": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc501",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be6fa653172a3a12241815bec2f1e": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em300_di",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fce87467346af7a7db92b17cb72": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc300",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a0257bb9b5700dbe9731bcc567a2ce": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be6fa0dee729a84c8e468fd11af62": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em300_di",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "38ffd69d03e54861bb6aa799f091dde8": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "vs135",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a0257bb9b5700dbe9722e0ba8e6006": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fb3e3aa758f979ba872623840ef": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "vs370",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be6ebb5bc7751839bc05990ec0ea6": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be702190b78bead3f599935f7745c": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be6fa65317d2ab8f64585bbe3e51d": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em300_di",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a0257bb9b5700dbe972f5c7f047b32": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be6ebb5bc780aa53e0859edf1bf0a": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019e3bb0142c728cac870d1ee4d66a63": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "nit21li_emw104",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be702190b764a9dbfd28c33b11b3d": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019ff73db82472259a989254d09e8db6": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "vs373",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019e3bb0142c71019e95df3c3c7ebe27": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "nit21li_emw104",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be6ebb5bc75fb86880cf22c21eb49": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fce87467346af7a6ebc814b9997": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc100",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019ff6002f84721e96ccc4959ed4790e": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_smtc",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a0257bb9b5700dbe972b15b007c6ab": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019c2f32063773048bc3bc5c58b2961c": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "dtl200",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019f70921baa779fb712a9b740f7a6bc": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "lnv3_svc",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fce87467346af7a7698986bb629": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc100",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019f9a987236747eae7a2746fcf05dd1": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a087909ee074a38b5c421f971877cb": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "at101",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fbdc61a73bb9c7a320481cc5bbc": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc501",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019b08df26e77506a5f6916b2bef24f4": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_wifi",
+    "device_submodel": "",
+    "provider": "ip"
+  },
+  "019e3bb0142c727c85d6d76ced954e5a": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "nit21li_emw104",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "07374d06796644d58e8e8add453f9edc": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "am103",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019b9ade55a0746e8d41b2537631441c": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em300_di",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019b08df26e77f7ba18fb3d6c3fdf248": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_wifi",
+    "device_submodel": "",
+    "provider": "ip"
+  },
+  "019be702190b7128970e9a8bc4c31c76": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fce87467346af7a828d108f24c7": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc300",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be6ebb5bc7904a84c3bd0d9e304c7": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019b9ae2fc8473969ea8fd2a041b7664": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fbdc61a73bb9c7a39114a65e64f": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc511",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a0257bb9b5700dbe971d16c29937fd": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be702190b7bc083f248660dc8681b": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019f70a999737dceaee4a4ffbd441485": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em300_di",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019f9a987236772d9cb9009fe752ccf5": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fce87467346af7a6028207cef8e": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc100",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a0257bb9b5700dbe973a6e31d5a01b": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fce87467346af7a7a6da90ba232": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc100",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019f9a987236767eb4810358681f17a5": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019f9a9872367c09a4dbe283b153ef29": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be702190b73b3a8dc3830751b3bd8": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be6fa0dee72bf9e4096939916414e": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em300_di",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fce87467346af7a7282628432bd": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc100",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019c2f320637729b99a386f5f6f49fc6": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "dtl200",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be702190b704eba39dafbcfa73c02": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be702190b7d8db0574b6ab585792c": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be6ebb5bb7fbfba3b3101febc1129": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_swl",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fb3e3aa758f979bb387816961f3": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "vs370",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019ff73e0ffa703293d2922a3d599017": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "vs373",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019e3bb0142c729ba6a23c7198c217f5": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "nit21li_emw104",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019ff79e59f57038b58cdadcb6dffd8f": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "at101",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019be6fa0dee7c6cb7916cfec79a3429": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em300_di",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fce87467346af7a6665f7b9a313": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc100",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019b08df26e77866a0fb1768122b8584": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_wifi",
+    "device_submodel": "",
+    "provider": "ip"
+  },
+  "019b08df26e7711997da523f9236db80": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_wifi",
+    "device_submodel": "",
+    "provider": "ip"
+  },
+  "01a01fbdc61a73bb9c7a36d8fa6ca1b7": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "uc511",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a0257bb9b5700dbe973401faf519e7": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ks3000_lora",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a01fb3e3aa758f979bafddcf6ed720": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "vs370",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "01a0882689ac7f3aa0fd8c00bc8accfd": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "ws101_sos",
+    "device_submodel": "",
+    "provider": "lorawan"
+  },
+  "019ff6002f84721e96ccc8907b286770": {
+    "org": "01a1d35cd3c77000bbe9533699142eb1",
+    "team": "none",
+    "visibility": "o",
+    "device_model": "em500_smtc",
+    "device_submodel": "",
+    "provider": "lorawan"
+  }
+}

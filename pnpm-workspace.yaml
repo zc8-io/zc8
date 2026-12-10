@@ -1,0 +1,29 @@
+packages:
+  - "apps/**/*"
+  - "packages/**/*"
+  # the app template create-zc8-app copies (D90): files, not a workspace package
+  - "!packages/create-zc8-app/template"
+
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+  msw: true
+  protobufjs: true
+
+ignoredBuiltDependencies:
+  - protobufjs
+  - sharp
+  - unrs-resolver
+
+minimumReleaseAgeExclude:
+  - '@tanstack/query-core@5.106.0'
+  - '@tanstack/react-query@5.106.0'
+  - '@better-auth/core@1.7.22'
+  - '@better-auth/drizzle-adapter@1.7.22'
+  - '@better-auth/kysely-adapter@1.7.22'
+  - '@better-auth/memory-adapter@1.7.22'
+  - '@better-auth/mongo-adapter@1.7.22'
+  - '@better-auth/prisma-adapter@1.7.22'
+  - '@better-auth/telemetry@1.7.22'
+  - better-auth@1.7.22

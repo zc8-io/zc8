@@ -1,0 +1,1 @@
+ALTER TABLE "industry"."lines" ALTER COLUMN "team_id" DROP NOT NULL;

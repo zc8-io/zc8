@@ -1,0 +1,63 @@
+# MediaMTX -- one zc8 video gateway (apps/docs/src/content/docs/engineering/decisions.md D32, revised; apps/docs/src/content/docs/engineering/media-gateways.md).
+# RTSP cameras in, WebRTC (WHEP) and LL-HLS out. This file holds no camera and no secret: the
+# zctv-agent sidecar (services/zctv-agent) puts this gateway's `cam/{id}` paths in through the
+# control API (localhost) and answers every access question through the auth hook (localhost) with
+# the gateway's signing key. Path changes made through the API live in memory: after a MediaMTX
+# restart the agent puts them back within one long-poll (<= 25 s).
+#
+# The same file serves every deployment -- docker-compose, a host machine on a campus LAN, a pod in
+# Kubernetes -- because MediaMTX and the agent always share localhost (same network namespace / pod).
+logLevel: info
+
+authMethod: http
+authHTTPAddress: http://127.0.0.1:9996/auth
+# The control API listens on localhost only; the agent is its one caller.
+authHTTPExclude:
+  - action: api
+
+api: yes
+apiAddress: 127.0.0.1:9997
+# Metrics on localhost only: the agent reads them (auth hook: "metrics" from loopback) and serves this
+# gateway's totals without per-camera labels on its own /metrics (services/zctv-agent/metrics.go).
+metrics: yes
+metricsAddress: 127.0.0.1:9998
+pprof: no
+playback: no
+
+# RTSP: cameras are pulled; pushing cameras publish to pub/* with a publish token (checked by the agent).
+rtsp: yes
+rtspAddress: :8554
+# RTMP: off. DJI Fly / Pilot 2 push to rtmp-ingest on :1935 (D66: MediaMTX drops DJI's audio-first
+# streams), which relays to pub/* here over RTSP. In Kubernetes the ingest shares this pod's network, so
+# MediaMTX must not hold :1935.
+rtmp: no
+# SRT (D78): encoders, OBS/vMix and remote sites push over the internet to pub/{stream} (streamid
+# publish:pub/{stream}:zc8:{publish token}); any stream can be read the same way (read:{path}:zc8:{play
+# token}). UDP 8890 -- on its own, it doesn't collide with anything on TCP.
+srt: yes
+srtAddress: :8890
+
+hls: yes
+hlsAddress: :8888
+hlsVariant: lowLatency
+hlsAllowOrigins: ["*"]
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcAllowOrigins: ["*"]
+# Media goes over this single port (UDP, TCP as fallback); the browser must reach it at an address it
+# can route to: MTX_WEBRTCADDITIONALHOSTS (env) lists the gateway's public IP / DNS name. Viewers
+# behind strict NATs need a TURN server (the gateway's ICE servers in zc8, or MEDIA_ICE_SERVERS).
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+webrtcAdditionalHosts: [127.0.0.1]
+webrtcICEServers2: []
+
+pathDefaults:
+  sourceOnDemandStartTimeout: 10s
+  sourceOnDemandCloseAfter: 10s
+
+paths:
+  # Pushing cameras (RTSP/WHIP publish with a publish token minted by apps/api).
+  "~^pub/":
+    source: publisher

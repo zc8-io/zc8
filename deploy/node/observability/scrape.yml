@@ -1,0 +1,26 @@
+# One-machine monitoring (DECISIONS.md D52): VictoriaMetrics reads this Prometheus scrape config.
+# The pipeline container runs every Go service with its own /metrics port (services/edge).
+global:
+  scrape_interval: 30s
+scrape_configs:
+  - job_name: api
+    static_configs: [{ targets: ["api:3333"] }]
+  - job_name: parser
+    static_configs: [{ targets: ["pipeline:9464"] }]
+  - job_name: data-influxdb3
+    static_configs: [{ targets: ["pipeline:9465"] }]
+  - job_name: push
+    static_configs: [{ targets: ["pipeline:9466"] }]
+  - job_name: dispatcher
+    static_configs: [{ targets: ["pipeline:9467"] }]
+  - job_name: http-adapter
+    static_configs: [{ targets: ["pipeline:9468"] }]
+  - job_name: lns
+    static_configs: [{ targets: ["pipeline:9470"] }]
+  - job_name: nats-auth
+    static_configs: [{ targets: ["pipeline:9471"] }]
+  - job_name: nats
+    static_configs: [{ targets: ["nats-exporter:7777"] }]
+  # Video gateway (profile media): the agent's totals, no per-camera labels
+  - job_name: media-gateway
+    static_configs: [{ targets: ["mediamtx:9995"], labels: { gateway: node } }]

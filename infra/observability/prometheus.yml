@@ -1,0 +1,38 @@
+# Local monitoring (DECISIONS.md D52): `docker compose --profile observability up -d` in
+# infra/docker. Every zc8 service exposes /metrics (Go services :9464, apps/api :3333); NATS through
+# prometheus-nats-exporter. Alert rules: the same file the Helm chart ships.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/rules.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs: [{ targets: ["localhost:9090"] }]
+  # Every API replica (`--scale api=N`): Docker's DNS returns one address per replica.
+  - job_name: api
+    dns_sd_configs: [{ names: ["api"], type: A, port: 3333 }]
+  - job_name: parser
+    static_configs: [{ targets: ["parser-0:9464", "parser-1:9464"] }]
+  - job_name: data-influxdb3
+    static_configs: [{ targets: ["out-influxdb3:9464"] }]
+  - job_name: push
+    static_configs: [{ targets: ["out-push:9464"] }]
+  - job_name: dispatcher
+    static_configs: [{ targets: ["dispatcher:9464"] }]
+  - job_name: http-adapter
+    static_configs: [{ targets: ["http-adapter:9464"] }]
+  - job_name: upload
+    static_configs: [{ targets: ["upload:9464"] }]
+  - job_name: lns
+    static_configs: [{ targets: ["lns:9464"] }]
+  - job_name: nats-auth
+    static_configs: [{ targets: ["nats-auth-0:9464", "nats-auth-1:9464"] }]
+  - job_name: nats
+    static_configs: [{ targets: ["nats-exporter:7777"] }]
+  # Video gateway (D32/D52): the zctv-agent's totals (services/zctv-agent/metrics.go). It shares
+  # MediaMTX's network namespace, so it answers on the mediamtx container's address.
+  - job_name: media-gateway
+    static_configs: [{ targets: ["mediamtx:9995"], labels: { gateway: local } }]

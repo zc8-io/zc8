@@ -1,0 +1,1 @@
+ALTER TABLE "lns"."servers" ADD COLUMN "mqtt_downlink_topic" text;

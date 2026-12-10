@@ -1,0 +1,28 @@
+{
+  "name": "docs",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/files-index.mjs && astro dev --port 4321",
+    "build": "node scripts/files-index.mjs && astro build",
+    "preview": "astro preview --port 4321",
+    "typecheck": "node scripts/files-index.mjs && astro sync && tsc --noEmit",
+    "dev:search": "astro build && astro preview --port 4321"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "7.3.10",
+    "@astrojs/react": "7.1.9",
+    "@astrojs/starlight": "0.43.2",
+    "@fontsource-variable/inter": "5.3.0",
+    "astro": "7.4.13",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "5.9.3"
+  }
+}

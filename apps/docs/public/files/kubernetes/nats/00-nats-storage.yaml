@@ -1,0 +1,38 @@
+# NATS storage — same pattern as pg-storage.yaml (Postgres README, section 3).
+# JetStream R3 already keeps 3 copies, so its Ceph pool keeps only 2.
+#   kubectl apply -f 00-nats-storage.yaml
+#   kubectl -n rook-ceph get cephblockpool nats-pool    # PHASE: Ready
+apiVersion: ceph.rook.io/v1
+kind: CephBlockPool
+metadata:
+  name: nats-pool
+  namespace: rook-ceph
+spec:
+  failureDomain: host
+  replicated:
+    size: 2
+  # Hard ceiling for everything NATS stores (3 × 5Gi PVCs = 15Gi logical,
+  # 30GB raw at size 2). Ceph refuses writes past it instead of filling the cluster.
+  quotas:
+    maxSize: 16Gi
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: rook-ceph-block-nats
+provisioner: rook-ceph.rbd.csi.ceph.com
+parameters:
+  clusterID: rook-ceph
+  pool: nats-pool
+  imageFormat: "2"
+  imageFeatures: layering,fast-diff,object-map,deep-flatten,exclusive-lock
+  csi.storage.k8s.io/provisioner-secret-name: rook-csi-rbd-provisioner
+  csi.storage.k8s.io/provisioner-secret-namespace: rook-ceph
+  csi.storage.k8s.io/controller-expand-secret-name: rook-csi-rbd-provisioner
+  csi.storage.k8s.io/controller-expand-secret-namespace: rook-ceph
+  csi.storage.k8s.io/node-stage-secret-name: rook-csi-rbd-node
+  csi.storage.k8s.io/node-stage-secret-namespace: rook-ceph
+  csi.storage.k8s.io/fstype: ext4          # not xfs: can deadlock next to OSDs
+reclaimPolicy: Retain
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer

@@ -1,0 +1,166 @@
+{{- /*
+Video gateways (DECISIONS.md D32, D61, D66; apps/docs/src/content/docs/engineering/media-gateways.md): one Deployment per entry
+in .Values.media.gateways -- MediaMTX + its zctv-agent sidecar (+ the RTMP ingest, D66) sharing localhost. A gateway is
+never a replica set (WebRTC sessions are stateful UDP): scale out by adding entries, and zc8
+spreads cameras over them. Create each gateway in zc8 first (Administration or Platform > Video
+gateways), then put its token in a Secret: kubectl -n <ns> create secret generic media-<name>-token --from-literal=token=ztv1_...
+*/}}
+{{- if .Values.media.gateways }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zc8-mediamtx
+  labels: {{- include "zc8.labels" . | nindent 4 }}
+data:
+  mediamtx.yml: |-
+{{ .Files.Get "files/mediamtx.yml" | indent 4 }}
+{{- end }}
+{{- range $g := .Values.media.gateways }}
+{{- $name := printf "zc8-media-%s" $g.name }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "zc8.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: media-gateway
+    zc8.io/gateway: {{ $g.name | quote }}
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # the media port can't be held by two pods at once
+  selector: { matchLabels: { app.kubernetes.io/name: media-gateway, zc8.io/gateway: {{ $g.name | quote }} } }
+  template:
+    metadata:
+      labels: {{- include "zc8.labels" $ | nindent 8 }}
+        app.kubernetes.io/name: media-gateway
+        zc8.io/gateway: {{ $g.name | quote }}
+      annotations:
+        checksum/config: {{ $.Files.Get "files/mediamtx.yml" | sha256sum }}
+    spec:
+      {{- if $g.hostNetwork }}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- end }}
+      {{- with $g.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: { runAsNonRoot: true, runAsUser: 65534, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: mediamtx
+          image: {{ $.Values.media.mediamtxImage }}
+          env:
+            # what browsers reach for media (UDP/TCP 8189): the LoadBalancer IP, node IP or DNS name
+            - { name: MTX_WEBRTCADDITIONALHOSTS, value: {{ $g.publicHosts | default "127.0.0.1" | quote }} }
+          ports:
+            - { name: whep, containerPort: 8889, protocol: TCP }
+            - { name: hls, containerPort: 8888, protocol: TCP }
+            - { name: rtc-udp, containerPort: 8189, protocol: UDP }
+            - { name: rtc-tcp, containerPort: 8189, protocol: TCP }
+            - { name: srt, containerPort: 8890, protocol: UDP } # D78
+            - { name: rtsp, containerPort: 8554, protocol: TCP }
+          # /logs: the agent asks MediaMTX to log there too and reads it (D77)
+          volumeMounts: [{ name: config, mountPath: /mediamtx.yml, subPath: mediamtx.yml, readOnly: true }, { name: logs, mountPath: /logs }]
+          readinessProbe: { tcpSocket: { port: whep }, periodSeconds: 10 }
+          resources: {{- toYaml ($g.resources | default $.Values.media.resources) | nindent 12 }}
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+        - name: zctv-agent
+          image: {{ include "zc8.image" (dict "root" $ "name" "zctv-agent") }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          env:
+            # in-cluster API by default; a gateway in another cluster uses the public URL
+            - { name: ZC8_API_URL, value: {{ $g.apiUrl | default $.Values.media.apiUrl | default "http://zc8-api:3333" | quote }} }
+            - name: ZCTV_TOKEN
+              valueFrom: { secretKeyRef: { name: {{ $g.tokenSecret | default (printf "media-%s-token" $g.name) }}, key: token } }
+            - { name: HEALTH_LISTEN, value: ":9995" }
+            # NATS (D74): config pushes, heartbeat, readings, commands. In-cluster NATS by default; a gateway
+            # elsewhere leaves it empty and uses the address apps/api gives it (Settings > NATS display URL).
+            - { name: NATS_URL, value: {{ $g.natsUrl | default $.Values.nats.url | quote }} }
+            - { name: MEDIAMTX_LOG_FILE, value: /logs/mediamtx.log } # D77: MediaMTX's log, readable from zc8
+          ports: [{ name: health, containerPort: 9995 }]
+          # kept remote updates (D77: survive container restarts, not a new pod) and MediaMTX's log
+          volumeMounts: [{ name: agent-state, mountPath: /var/lib/zctv-agent }, { name: logs, mountPath: /logs }]
+          readinessProbe: { httpGet: { path: /healthz, port: health }, periodSeconds: 10 }
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { memory: 64Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+        {{- if $.Values.media.rtmpIngest.enabled }}
+        # RTMP in (D66): DJI Fly / Pilot 2 push here; nginx-rtmp accepts their audio-first streams, asks
+        # apps/api whether the key may publish, and ffmpeg relays each one to MediaMTX (localhost RTSP).
+        - name: rtmp-ingest
+          image: {{ include "zc8.image" (dict "root" $ "name" "rtmp-ingest") }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          env:
+            - { name: ON_PUBLISH_URL, value: "{{ $g.apiUrl | default $.Values.media.apiUrl | default "http://zc8-api:3333" }}/api/tv/rtmp/on-publish" }
+            - { name: MEDIAMTX_HOST, value: "127.0.0.1" }
+          ports: [{ name: rtmp, containerPort: 1935, protocol: TCP }]
+          readinessProbe: { tcpSocket: { port: rtmp }, periodSeconds: 10 }
+          volumeMounts: [{ name: ingest-tmp, mountPath: /tmp }]
+          # one ffmpeg (-c copy, no transcoding) per live push
+          resources: {{- toYaml ($g.rtmpResources | default $.Values.media.rtmpIngest.resources) | nindent 12 }}
+          securityContext: { runAsUser: 100, runAsGroup: 101, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+        {{- end }}
+      volumes:
+        - { name: config, configMap: { name: zc8-mediamtx } }
+        {{- if $.Values.media.rtmpIngest.enabled }}
+        - { name: ingest-tmp, emptyDir: { sizeLimit: 64Mi } }
+        {{- end }}
+        - { name: agent-state, emptyDir: { sizeLimit: 64Mi } }
+        - { name: logs, emptyDir: { medium: Memory, sizeLimit: 16Mi } }
+---
+# Signalling (WHEP) and HLS: plain HTTP behind the Ingress (TLS).
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "zc8.labels" $ | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/name: media-gateway, zc8.io/gateway: {{ $g.name | quote }} }
+  ports:
+    - { name: whep, port: 8889, targetPort: whep }
+    - { name: hls, port: 8888, targetPort: hls }
+{{- if not $g.hostNetwork }}
+---
+# Media: UDP 8189 (+ TCP fallback) and RTMP straight to the pod -- an Ingress can't carry UDP. A
+# LoadBalancer with a stable IP (cloud LB, MetalLB); put that IP in publicHosts.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-rtc
+  labels: {{- include "zc8.labels" $ | nindent 4 }}
+  {{- with $g.rtcAnnotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  {{- with $g.loadBalancerIP }}
+  loadBalancerIP: {{ . }}
+  {{- end }}
+  selector: { app.kubernetes.io/name: media-gateway, zc8.io/gateway: {{ $g.name | quote }} }
+  ports:
+    - { name: rtc-udp, port: 8189, targetPort: rtc-udp, protocol: UDP }
+    - { name: rtc-tcp, port: 8189, targetPort: rtc-tcp, protocol: TCP }
+    - { name: srt, port: 8890, targetPort: srt, protocol: UDP } # D78: SRT in/out
+    {{- if $.Values.media.rtmpIngest.enabled }}
+    - { name: rtmp, port: 1935, targetPort: rtmp, protocol: TCP }
+    {{- end }}
+{{- end }}
+{{- if and $.Values.ingress.enabled $g.whepHost }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}
+  annotations: {{- toYaml $.Values.ingress.annotations | nindent 4 }}
+spec:
+  ingressClassName: {{ $.Values.ingress.className }}
+  tls: [{ hosts: [{{ $g.whepHost | quote }}{{ with $g.hlsHost }}, {{ . | quote }}{{ end }}], secretName: {{ $name }}-tls }]
+  rules:
+    - host: {{ $g.whepHost | quote }}
+      http: { paths: [{ path: /, pathType: Prefix, backend: { service: { name: {{ $name }}, port: { number: 8889 } } } }] }
+    {{- with $g.hlsHost }}
+    - host: {{ . | quote }}
+      http: { paths: [{ path: /, pathType: Prefix, backend: { service: { name: {{ $name }}, port: { number: 8888 } } } }] }
+    {{- end }}
+{{- end }}
+{{- end }}

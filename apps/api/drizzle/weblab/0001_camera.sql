@@ -1,0 +1,3 @@
+-- (D75: names kiosk.players / tv.streams: on an empty database this runs after those schemas were renamed; existing databases ran it under the old names, and the rename carried the foreign key.)
+ALTER TABLE "weblab"."rigs" ADD COLUMN "camera_id" uuid;--> statement-breakpoint
+ALTER TABLE "weblab"."rigs" ADD CONSTRAINT "rigs_camera_id_cameras_id_fk" FOREIGN KEY ("camera_id") REFERENCES "tv"."streams"("id") ON DELETE set null ON UPDATE no action;

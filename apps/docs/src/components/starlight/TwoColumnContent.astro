@@ -1,0 +1,46 @@
+---
+// Content centred between the left navigation and an "On this page" column on the right, from 72rem (Starlight's own lg breakpoint, where its desktop table of contents appears)
+// Starlight's own layout pushes the text towards the right column; this keeps it centred.
+---
+
+<div class="two-col">
+  {Astro.locals.starlightRoute.toc && (
+    <aside class="toc-col print:hidden">
+      <div class="toc-inner"><slot name="right-sidebar" /></div>
+    </aside>
+  )}
+  <div class="main-pane"><slot /></div>
+</div>
+
+<style>
+  .main-pane {
+    isolation: isolate;
+  }
+  @media (min-width: 72rem) {
+    .two-col {
+      display: flex;
+    }
+    .toc-col {
+      order: 2;
+      flex: 0 0 var(--zc8-toc-width);
+    }
+    .toc-inner {
+      position: sticky;
+      top: var(--sl-nav-height);
+      max-height: calc(100vh - var(--sl-nav-height));
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding-block: 2rem;
+    }
+    .main-pane {
+      order: 1;
+      flex: 1 1 auto;
+      min-width: 0;
+      --sl-content-margin-inline: auto;
+    }
+    :global(.sl-markdown-content),
+    :global(.content-panel .sl-container) {
+      margin-inline: auto;
+    }
+  }
+</style>

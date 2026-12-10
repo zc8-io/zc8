@@ -1,0 +1,1 @@
+ALTER TABLE "content"."public_pages" ADD CONSTRAINT "public_pages_team_same_org_fk" FOREIGN KEY ("organization_id","team_id") REFERENCES "auth"."team"("organization_id","id") ON DELETE no action ON UPDATE no action;

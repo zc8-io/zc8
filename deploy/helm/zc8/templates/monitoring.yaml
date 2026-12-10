@@ -1,0 +1,75 @@
+{{- /* Monitoring (DECISIONS.md D52): needs the Prometheus Operator CRDs (kube-prometheus-stack). */}}
+{{- if .Values.monitoring.podMonitors }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: zc8-api
+  labels: {{- include "zc8.labels" . | nindent 4 }}
+    {{- toYaml .Values.monitoring.labels | nindent 4 }}
+spec:
+  selector: { matchLabels: { app.kubernetes.io/name: api } }
+  podMetricsEndpoints: [{ port: http, path: /metrics, interval: 15s }]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: zc8-services
+  labels: {{- include "zc8.labels" . | nindent 4 }}
+    {{- toYaml .Values.monitoring.labels | nindent 4 }}
+spec:
+  selector:
+    matchExpressions:
+      - { key: app.kubernetes.io/name, operator: In, values: [{{ keys .Values.services | sortAlpha | join ", " }}] }
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s
+      # job = the service name, as on the local stack and in the dashboards
+      relabelings: [{ sourceLabels: [__meta_kubernetes_pod_label_app_kubernetes_io_name], targetLabel: job }]
+{{- if .Values.media.gateways }}
+---
+# Video gateways (D32/D52): each gateway's zctv-agent serves its MediaMTX totals, without per-camera
+# labels (services/zctv-agent/metrics.go); gateway = the entry's name in media.gateways.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: zc8-media
+  labels: {{- include "zc8.labels" . | nindent 4 }}
+    {{- toYaml .Values.monitoring.labels | nindent 4 }}
+spec:
+  selector: { matchLabels: { app.kubernetes.io/name: media-gateway } }
+  podMetricsEndpoints:
+    - port: health
+      path: /metrics
+      interval: 15s
+      relabelings:
+        - { targetLabel: job, replacement: media-gateway }
+        - { sourceLabels: [__meta_kubernetes_pod_label_zc8_io_gateway], targetLabel: gateway }
+{{- end }}
+{{- end }}
+{{- if .Values.monitoring.rules }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: zc8
+  labels: {{- include "zc8.labels" . | nindent 4 }}
+    {{- toYaml .Values.monitoring.labels | nindent 4 }}
+spec:
+{{ .Files.Get "files/rules.yml" | indent 2 }}
+{{- end }}
+{{- if .Values.monitoring.dashboards }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zc8-dashboards
+  labels: {{- include "zc8.labels" . | nindent 4 }}
+    grafana_dashboard: "1"
+data:
+{{- range $path, $_ := .Files.Glob "files/dashboards/*.json" }}
+  {{ base $path }}: |-
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}
+{{- end }}

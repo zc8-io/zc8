@@ -1,0 +1,1 @@
+ALTER TABLE "security"."cameras" ALTER COLUMN "team_id" DROP NOT NULL;

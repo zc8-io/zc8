@@ -1,0 +1,1 @@
+ALTER TABLE "security"."cameras" ADD COLUMN "source_enc" text;

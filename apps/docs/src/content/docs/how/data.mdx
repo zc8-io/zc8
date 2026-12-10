@@ -1,0 +1,33 @@
+---
+title: "The data path"
+description: "How a reading travels from a device to charts, alerts and storage, and why it is decoded only once."
+---
+import BlockDiagram from "../../../components/BlockDiagram.tsx";
+
+Every reading takes the same path, whatever sent it: the raw frame first, decoded once, then shared with everything
+that needs it.
+
+<BlockDiagram name="data" lang="en" />
+
+1. **In:** devices publish to NATS directly, or through an adapter: HTTP, LoRaWAN (`lns`, from each network server), EV chargers (`ocpp`) and SD-card backfill (`upload`). The raw frame lands in **INGEST**, kept 48 hours, three copies.
+2. **Decode once:** the parser reads INGEST and decodes each frame with the device model's decoder. A frame sent twice (a retry, a backfill) is stored once.
+3. **Out:**
+   - **DATA**, the decoded readings, durable;
+   - live values for open charts and public dashboards (skipped for backfill);
+   - the latest value and missing sequence ranges per device (KV);
+   - online/offline events.
+4. **Stored and forwarded:** each InfluxDB service and each webhook/MQTT forward has its own consumer on DATA, so one slow destination never holds the others back. Failures are retried, never dropped.
+
+Readings carry no units: a sensor type has one SI unit, defined with the decoders, and the screens show it
+(see [devices and inventory](../devices/)).
+
+## Kept for years: the data lake
+
+<BlockDiagram name="lake" lang="en" />
+
+InfluxDB keeps the last 90 days of raw readings, which serve dashboards, alerts and recent charts. **Every reading is also kept in the data lake** (D89): open Apache Iceberg tables of Parquet files, one bucket, split by organization, retention class and day.
+- **Older history comes from the lake automatically.** A chart or report that reaches back further than 90 days reads those days from the lake, with the same results.
+- **The lake is open to tools.** The Data analysis app, the SQL API and the daily exports read it, each limited to one organization.
+- **Retention:** raw readings stay up to 5 years (environment, energy, water), 2 years (test benches, vehicles) or 1 year (readings about people), then only summaries. Organizations can choose shorter periods.
+
+Details: [Data lake](../../engineering/lake/).

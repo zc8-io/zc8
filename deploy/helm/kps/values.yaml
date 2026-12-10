@@ -1,0 +1,67 @@
+# Prometheus for a zc8 cluster (DECISIONS.md D52, D61): the community kube-prometheus-stack, release
+# "kps" in namespace "monitoring" -- the same shape as the reference cluster, whose own values and
+# runbook are apps/docs/public/files/kubernetes/monitoring/ (runbook: /docs/production/kubernetes/monitoring/) (check there with check-cluster.sh before installing or upgrading).
+#
+#   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+#   helm upgrade --install kps prometheus-community/kube-prometheus-stack -n monitoring \
+#     --create-namespace --version 92.21.2 -f deploy/helm/kps/values.yaml --wait --timeout 10m
+#
+# Then the zc8 chart: monitoring.podMonitors/rules/dashboards = true (labels { release: kps }), and
+# in zc8 /admin > Settings > Monitoring: http://kps-prometheus.monitoring.svc:9090 (Platform health
+# and the SRE app read it). Scaling: Prometheus is one StatefulSet replica with a volume; give it
+# more memory/retention here, or set prometheus.prometheusSpec.replicas: 2 (two identical scrapers,
+# no shared state) when one node going down must not blind the SRE app.
+fullnameOverride: kps
+
+crds:
+  enabled: true
+  upgradeJob:
+    enabled: true # CRDs follow chart upgrades (Helm alone never updates them)
+    image:
+      busybox: { tag: "1.37.0" }
+
+# Point an existing Grafana at http://kps-prometheus.monitoring.svc:9090, or enable this one.
+grafana:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    retention: 15d
+    retentionSize: 8GB
+    scrapeInterval: 30s
+    evaluationInterval: 30s
+    # Monitors and rules from every namespace and chart (zc8, NATS, CNPG), not only this release's.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 100m, memory: 1Gi }
+      limits: { memory: 2Gi }
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          # storageClassName: <your block storage class>   (empty = the cluster default)
+          accessModes: [ReadWriteOnce]
+          resources: { requests: { storage: 10Gi } }
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 48Mi }
+      limits: { memory: 128Mi }
+
+prometheusOperator:
+  resources:
+    requests: { cpu: 50m, memory: 96Mi }
+    limits: { memory: 256Mi }
+
+kube-state-metrics:
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+prometheus-node-exporter:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 64Mi }

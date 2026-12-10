@@ -1,0 +1,67 @@
+---
+title: "Integrations"
+description: "External systems zc8 talks to -- network servers, InfluxDB storage, forwarding, identity providers, OpenProject, DJI and EV chargers."
+---
+import BlockDiagram from "../../../components/BlockDiagram.tsx";
+
+An **integration** is an external system. Each one is set up in **Administration › Integrations**, its secrets stored
+encrypted and never shown again.
+
+## Network servers (LoRaWAN)
+
+<BlockDiagram name="lorawan" lang="en" />
+
+zc8 creates devices and gateways on ChirpStack or ThingPark, mirrors what each server has, and reads its events.
+Registered devices' uplinks enter the data path; downlinks (commands, configuration frames) are sent through the server
+and confirmed by the uplinks that follow.
+
+## Data storage (InfluxDB)
+
+<BlockDiagram name="storage" lang="en" />
+
+InfluxDB 3 servers are added once, with their databases. Each **InfluxDB service** writes the readings it is
+given, with its own NATS identity and consumer; **storage routes** state where each organization's, team's or data
+class's readings live, and reads follow them.
+
+## Forwarding
+
+<BlockDiagram name="forwarding" lang="en" />
+
+Webhooks receive signed JSON batches; MQTT forwards publish to external brokers. Each service says what it sends.
+
+## Others
+
+<BlockDiagram name="other" lang="en" />
+
+- **Sign-in (SSO):** each organization can use its own OIDC or SAML identity provider, and require it.
+- **OpenProject:** work packages and zc8 links (to devices, assets, requests) kept in sync.
+- **DJI Pilot 2:** pairs with a code, sends telemetry over NATS's MQTT listener, flies zc8's routes and streams live video to a TV agent.
+- **EV chargers:** zc8 is their OCPP central system (1.6J and 2.0.1): sessions, prices, RFID cards and smart-charging limits.
+
+## Building on zc8
+
+<BlockDiagram name="developers" lang="en" />
+
+Administration › **Developers** has everything to build on an organization's data (D90).
+
+**Publishable keys (browser apps):**
+- They can go in a web app's code: read-only, only the chosen devices, only from the listed origins.
+- The app trades the key for **15-minute tokens** (`POST /api/v1/token`). The SDK renews them.
+
+**Secret keys (servers, scripts, notebooks):** each key gets scopes:
+
+| Scope | What it allows |
+| --- | --- |
+| `read` | devices, latest values, history, sensor types with their SI units |
+| `stream` | live readings (Server-Sent Events) |
+| `commands` | send commands and read their status |
+| `lake` | SQL over the data lake; CSV or Parquet downloads |
+| `video` | 10-minute play links for one stream: WebRTC and HLS for browsers, **RTSP on the local network and SRT across the internet** for Python and AI detection |
+
+**A stand-alone app template** (Vite + React + `@zc8/sdk`):
+- download it with its `.env` filled in, or run `pnpm create zc8-app my-app --url … --key zpk1_…`;
+- it has no sign-in of its own; the publishable key limits what it reads.
+
+**Data exports:** a daily Parquet file in your own S3-compatible bucket (Integrations › Data exports), for BigQuery, Snowflake, Databricks or DuckDB.
+
+**Pay as you go (D91):** plans include a monthly amount of data scanned, bytes downloaded and video minutes. Beyond it, requests stop, or are charged if the organization allows spending beyond the plan (Administration › Plan & usage, with alerts at 80 % and 100 %).

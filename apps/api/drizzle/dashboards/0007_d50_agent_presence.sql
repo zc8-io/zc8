@@ -1,0 +1,1 @@
+ALTER TABLE "dashboards"."displays" ADD COLUMN "agent_state" text;

@@ -1,0 +1,50 @@
+# Ingress rules for the nats namespace. Requires a CNI that enforces NetworkPolicy
+# (Calico, Cilium, …): check with `kubectl get pods -n kube-system` before relying on it.
+#   kubectl apply -f 05-networkpolicy.yaml
+#
+#   4222 client (TLS + auth)  from anywhere  — in-cluster services + Kong (TLS passthrough)
+#   4223 websocket            only Kong      — browsers and devices reach it as wss://<host>/nats
+#   6222 routes (mTLS)        only NATS pods
+#   8222 monitor, 7777 metrics only this namespace and the monitoring namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nats-default-deny
+  namespace: nats
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nats-server
+  namespace: nats
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: nats
+  policyTypes: [Ingress]
+  ingress:
+    - ports:                                  # clients: TLS + auth callout protect this
+        - { port: 4222, protocol: TCP }
+    - from:                                   # websocket: only Kong (wss://<host>/nats)
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kong-ingress  # Kong's namespace (proxy pods)
+      ports:
+        - { port: 4223, protocol: TCP }
+    - from:                                   # routes: NATS servers only
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: nats
+      ports:
+        - { port: 6222, protocol: TCP }
+    - from:                                   # monitoring: this namespace + Prometheus/kubelet probes
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring   # Prometheus (kube-prometheus-stack, _monitoring)
+      ports:
+        - { port: 8222, protocol: TCP }
+        - { port: 7777, protocol: TCP }

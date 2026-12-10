@@ -1,0 +1,81 @@
+---
+title: Get started with zc8
+description: The IoT platform for smart campuses. Everything to run it — on your laptop, on one machine or on a Kubernetes cluster — with every manifest and script served here, at the version you are reading.
+---
+
+import { Card, CardGrid, LinkCard, Tabs, TabItem } from "@astrojs/starlight/components";
+import EnvironmentPicker from "../../components/EnvironmentPicker.tsx";
+
+<div class="home-actions not-content">
+  <a class="primary" href="/docs/start/overview/">Start here →</a>
+  <a class="secondary" href="/docs/production/kubernetes/overview/">Kubernetes runbooks</a>
+</div>
+
+## Quick start
+
+<Tabs syncKey="env">
+  <TabItem label="Local development" icon="laptop">
+    Docker, Bun, Node + pnpm. From a fresh clone:
+
+    ```bash
+    pnpm install && cp .env.example .env && cp apps/api/.env.example apps/api/.env
+    pnpm dev        # stack + migrations + API, web and docs with hot reload
+    ```
+
+    [Full guide →](/docs/development/local/)
+  </TabItem>
+  <TabItem label="One machine" icon="seti:docker">
+    A Raspberry Pi 4/5, a VM or a lab server:
+
+    ```bash
+    cd deploy/node && cp .env.example .env    # PUBLIC_URL, passwords, SECRETS_KEY
+    docker compose up -d
+    ```
+
+    [Full guide →](/docs/production/docker-compose/)
+  </TabItem>
+  <TabItem label="Kubernetes" icon="seti:kubernetes">
+    Load your site values once, then every manifest applies straight from these docs:
+
+    ```bash
+    set -a; . ./site.env; set +a
+    kubectl apply -f "$DOCS/files/kubernetes/postgres/pg-storage.yaml"
+    ```
+
+    [Site values →](/docs/production/kubernetes/site-values/) · [Platform build guide →](/docs/production/kubernetes/platform-setup/)
+  </TabItem>
+</Tabs>
+
+## Which environment is mine?
+
+<EnvironmentPicker client:visible />
+
+## Guides
+
+<CardGrid>
+  <LinkCard title="Local development" description="Always Docker Compose: one command for the stack and the apps with hot reload." href="/docs/development/local/" />
+  <LinkCard title="One machine" description="deploy/node: one Compose file and one .env; Caddy gets HTTPS." href="/docs/production/docker-compose/" />
+  <LinkCard title="Kubernetes platform" description="Rook-Ceph, CloudNativePG, Prometheus, NATS, ingress, backups — every step, in order." href="/docs/production/kubernetes/platform-setup/" />
+  <LinkCard title="Monitoring and alerts" description="kube-prometheus-stack, 7 days on Ceph, alerts by email." href="/docs/production/kubernetes/monitoring/" />
+  <LinkCard title="Backups" description="Cluster → Garage → encrypted off-site copy, nightly, checked every morning." href="/docs/production/kubernetes/backups/" />
+  <LinkCard title="Files" description="Every manifest, values file and script, with checksums, at this version." href="/docs/reference/files/" />
+</CardGrid>
+
+## What's inside zc8
+
+<CardGrid>
+  <Card title="Devices and live data" icon="rocket">
+    LoRaWAN, MQTT, HTTP, NATS and OCPP in; decoded once; live in the browser over NATS.
+  </Card>
+  <Card title="Apps for the campus" icon="puzzle">
+    Maps, Energy & Water, Smart Buildings, Cameras, Drones, Displays, Alerts & Reports.
+  </Card>
+  <Card title="Multi-tenant by design" icon="approve-check">
+    Organizations and teams, row-level security in PostgreSQL, white label per organization.
+  </Card>
+  <Card title="Runs anywhere" icon="setting">
+    The same images on a laptop, a Raspberry Pi or a Kubernetes cluster.
+  </Card>
+</CardGrid>
+
+<p class="home-foot">Engineering notes — the architecture and every design decision — are in <a href="/docs/engineering/decisions/">Engineering</a>.</p>

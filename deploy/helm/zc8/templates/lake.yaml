@@ -1,0 +1,115 @@
+{{- /* D89 data lake: Lakekeeper (Iceberg REST catalog), the warehouse bootstrap Job and the ONE lake writer. Files live in
+an S3 bucket (Rook-Ceph RGW in the cluster, later dedicated Garage VMs). Secrets (create them first):
+  {{ .Values.lake.catalog.secret }}: LAKEKEEPER__PG_DATABASE_URL_READ, LAKEKEEPER__PG_DATABASE_URL_WRITE, LAKEKEEPER__PG_ENCRYPTION_KEY
+  {{ .Values.lake.s3.secret }}: LAKE_S3_KEY_ID, LAKE_S3_SECRET (the writer's read+write key on the bucket)
+The API reads with its own READ-ONLY key, set in zc8 (Administration > Settings > Data lake). */}}
+{{- if .Values.lake.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zc8-lake-init
+  labels: {{- include "zc8.labels" . | nindent 4 }}
+data:
+  init.sh: |
+{{ .Files.Get "files/lake-init.sh" | indent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zc8-lakekeeper
+  labels: {{- include "zc8.labels" . | nindent 4 }}
+    app.kubernetes.io/name: lakekeeper
+spec:
+  replicas: {{ .Values.lake.catalog.replicas }}
+  selector: { matchLabels: { app.kubernetes.io/name: lakekeeper } }
+  template:
+    metadata:
+      labels: {{- include "zc8.labels" . | nindent 8 }}
+        app.kubernetes.io/name: lakekeeper
+    spec:
+      initContainers:
+        - name: migrate
+          image: {{ .Values.lake.catalog.image }}
+          args: ["migrate"]
+          envFrom: [{ secretRef: { name: {{ .Values.lake.catalog.secret }} } }]
+      containers:
+        - name: lakekeeper
+          image: {{ .Values.lake.catalog.image }}
+          args: ["serve"]
+          envFrom: [{ secretRef: { name: {{ .Values.lake.catalog.secret }} } }]
+          env:
+            - { name: LAKEKEEPER__BASE_URI, value: "http://zc8-lakekeeper:8181" }
+            # in-cluster only (no Ingress): allowall is safe only while nothing outside can reach it
+            - { name: LAKEKEEPER__AUTHZ_BACKEND, value: allowall }
+          ports: [{ containerPort: 8181, name: http }]
+          readinessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 10 }
+          resources: {{- toYaml .Values.lake.catalog.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata: { name: zc8-lakekeeper }
+spec:
+  selector: { app.kubernetes.io/name: lakekeeper }
+  ports: [{ port: 8181, targetPort: http, name: http }]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: zc8-lake-init
+  annotations: { "helm.sh/hook": post-install,post-upgrade, "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded }
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init
+          image: curlimages/curl:8.11.1
+          command: ["sh", "/init/init.sh"]
+          envFrom: [{ secretRef: { name: {{ .Values.lake.s3.secret }} } }]
+          env:
+            - { name: LAKEKEEPER_URL, value: "http://zc8-lakekeeper:8181" }
+            - { name: LAKE_WAREHOUSE, value: {{ .Values.lake.warehouse | quote }} }
+            - { name: LAKE_S3_ENDPOINT, value: {{ .Values.lake.s3.endpoint | quote }} }
+            - { name: LAKE_S3_REGION, value: {{ .Values.lake.s3.region | quote }} }
+            - { name: LAKE_S3_BUCKET, value: {{ .Values.lake.s3.bucket | quote }} }
+            - { name: LAKE_S3_PREFIX, value: {{ .Values.lake.s3.prefix | quote }} }
+            - { name: LAKE_S3_PATH_STYLE, value: {{ .Values.lake.s3.pathStyle | quote }} }
+          volumeMounts: [{ name: init, mountPath: /init }]
+      volumes: [{ name: init, configMap: { name: zc8-lake-init } }]
+---
+# ONE writer: Recreate, never two at once (it also holds a Postgres advisory lock before consuming).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zc8-lake
+  labels: {{- include "zc8.labels" . | nindent 4 }}
+    app.kubernetes.io/name: lake
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app.kubernetes.io/name: lake } }
+  template:
+    metadata:
+      labels: {{- include "zc8.labels" . | nindent 8 }}
+        app.kubernetes.io/name: lake
+    spec:
+      containers:
+        - name: lake
+          image: {{ include "zc8.image" (dict "root" . "name" "lake") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            {{- include "zc8.commonEnv" . | nindent 12 }}
+            - { name: NATS_CREDS, value: /keys/outputs.creds }
+            - { name: OUTPUT_INSTANCE, value: lake-0 }
+            - { name: LAKE_CATALOG_URL, value: "http://zc8-lakekeeper:8181/catalog" }
+            - { name: LAKE_WAREHOUSE, value: {{ .Values.lake.warehouse | quote }} }
+          ports: [{ containerPort: 9464, name: metrics }]
+          livenessProbe: { httpGet: { path: /healthz, port: metrics }, periodSeconds: 20, failureThreshold: 6 }
+          resources: {{- toYaml .Values.lake.writer.resources | nindent 12 }}
+          volumeMounts: [{ name: keys, mountPath: /keys, readOnly: true }]
+      volumes:
+        - name: keys
+          secret: { secretName: {{ .Values.nats.keysSecret }} }
+{{- end }}

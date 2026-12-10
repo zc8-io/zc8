@@ -1,0 +1,1 @@
+ALTER TABLE "projects"."projects" ADD CONSTRAINT "projects_team_same_org_fk" FOREIGN KEY ("organization_id","id") REFERENCES "auth"."team"("organization_id","id") ON DELETE no action ON UPDATE no action;
