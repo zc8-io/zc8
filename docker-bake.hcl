@@ -5,10 +5,13 @@
 // dependencies install per architecture.
 variable "REGISTRY" { default = "zc8" }
 variable "VERSION" { default = "dev" }
+// The release workflow builds each architecture on its own native runner and tags it VERSION-amd64 / VERSION-arm64,
+// then joins them into VERSION (docker buildx imagetools create): arm64 under QEMU took over 6 hours.
+variable "TAG_SUFFIX" { default = "" }
 
 function "tags" {
   params = [name]
-  result = ["${REGISTRY}/${name}:${VERSION}"]
+  result = ["${REGISTRY}/${name}:${VERSION}${TAG_SUFFIX}"]
 }
 
 group "default" { targets = ["api", "web", "docs", "edge", "services", "rtmp-ingest"] }

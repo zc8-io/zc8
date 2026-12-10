@@ -1,7 +1,8 @@
 # zc8 release (DECISIONS.md D84, D97; runbook: apps/docs .../production/releases).
 #
 # A tag vX.Y.Z (or vX.Y.Z-beta.N) builds everything a release is made of and publishes a DRAFT GitHub Release:
-#   - every image, multi-arch, pushed to ghcr.io/<owner>/<name>:X.Y.Z (docker-bake.hcl, group "release");
+#   - every image, multi-arch, pushed to ghcr.io/<owner>/<name>:X.Y.Z (docker-bake.hcl, group "release"; each
+#     architecture built natively as X.Y.Z-amd64 / X.Y.Z-arm64, then joined);
 #   - the native agents' binaries (tools/kiozc-agent/build.sh) as release assets;
 #   - manifest.json: the UNSIGNED release manifest -- images pinned by digest, binaries by absolute asset URL and
 #     SHA-256 -- ready to sign.
@@ -23,15 +24,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  version:
     runs-on: ubuntu-latest
-    env:
-      REGISTRY: ghcr.io/${{ github.repository_owner }}
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      channel: ${{ steps.v.outputs.channel }}
+      registry: ${{ steps.v.outputs.registry }}
     steps:
       - uses: actions/checkout@v4
-
       - name: Version from the tag
         id: v
+        env:
+          REGISTRY: ghcr.io/${{ github.repository_owner }}
         run: |
           tag="${GITHUB_REF_NAME}"
           ver="${tag#v}"
@@ -42,7 +46,41 @@ jobs:
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
           echo "registry=$(echo "$REGISTRY" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-qemu-action@v3
+  # Each architecture on its own native runner (no QEMU: arm64 emulated ran past the 6-hour job limit),
+  # tagged VERSION-amd64 / VERSION-arm64; the release job joins them into VERSION.
+  images:
+    needs: version
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Images (linux/${{ matrix.arch }}, pushed)
+        env:
+          REGISTRY: ${{ needs.version.outputs.registry }}
+          VERSION: ${{ needs.version.outputs.version }}
+          TAG_SUFFIX: -${{ matrix.arch }}
+        run: docker buildx bake -f docker-bake.hcl --push --set '*.platform=linux/${{ matrix.arch }}' release
+
+  release:
+    needs: [version, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -50,11 +88,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Images (multi-arch, pushed)
+      - name: Multi-arch tags (amd64 + arm64 -> VERSION)
         env:
-          REGISTRY: ${{ steps.v.outputs.registry }}
-          VERSION: ${{ steps.v.outputs.version }}
-        run: docker buildx bake -f docker-bake.hcl --push --metadata-file bake.json release
+          REGISTRY: ${{ needs.version.outputs.registry }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          echo '{}' > digests.json
+          for tag in $(docker buildx bake -f docker-bake.hcl --print release | jq -r '.target[].tags[0]'); do
+            docker buildx imagetools create -t "$tag" "$tag-amd64" "$tag-arm64"
+            digest=$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' | jq -r .digest)
+            name=$(basename "${tag%:*}")
+            jq --arg n "$name" --arg d "$digest" '.[$n] = $d' digests.json > d.tmp && mv d.tmp digests.json
+            echo "$tag@$digest"
+          done
 
       - uses: actions/setup-go@v5
         with:
@@ -66,24 +113,23 @@ jobs:
           ZC_RELEASE_KEYS: ${{ vars.ZC_RELEASE_KEYS }}
         run: |
           [ -n "$ZC_RELEASE_KEYS" ] || echo "::warning::repository variable ZC_RELEASE_KEYS is empty: these agents can't update themselves"
-          ./tools/kiozc-agent/build.sh "${{ steps.v.outputs.version }}"
+          ./tools/kiozc-agent/build.sh "${{ needs.version.outputs.version }}"
 
       - name: Manifest (unsigned)
         env:
-          VERSION: ${{ steps.v.outputs.version }}
-          CHANNEL: ${{ steps.v.outputs.channel }}
-          REGISTRY: ${{ steps.v.outputs.registry }}
+          VERSION: ${{ needs.version.outputs.version }}
+          CHANNEL: ${{ needs.version.outputs.channel }}
+          REGISTRY: ${{ needs.version.outputs.registry }}
           ASSETS: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}
         run: |
           python3 - <<'EOF'
           import glob, json, os
           v, reg, assets = os.environ["VERSION"], os.environ["REGISTRY"], os.environ["ASSETS"]
-          meta = json.load(open("bake.json"))
-          digest = lambda target: meta[target]["containerimage.digest"]
+          digests = json.load(open("digests.json"))  # image name -> multi-arch index digest
           # deploy/node compose service -> the image it runs (what the zc-agent pins, D84)
           services = {"pipeline": "edge", "api": "api", "web": "web", "lake": "lake", "zctv-agent": "zctv-agent",
                       "zc-agent": "zc-agent", "rtmp-ingest": "rtmp-ingest", "nats-bootstrap": "nats-bootstrap"}
-          images = {svc: f"{reg}/{img}@{digest(img + '-release')}" for svc, img in services.items()}
+          images = {svc: f"{reg}/{img}@{digests[img]}" for svc, img in services.items()}
           binaries = {}
           for f in glob.glob(f"tools/kiozc-agent/dist/binaries-{v}.json"):
               for agent, plats in json.load(open(f)).items():
@@ -98,7 +144,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          prerelease=""; [ "${{ steps.v.outputs.channel }}" = beta ] && prerelease="--prerelease"
-          gh release create "$GITHUB_REF_NAME" --draft $prerelease --title "zc8 ${{ steps.v.outputs.version }}" \
+          prerelease=""; [ "${{ needs.version.outputs.channel }}" = beta ] && prerelease="--prerelease"
+          gh release create "$GITHUB_REF_NAME" --draft $prerelease --title "zc8 ${{ needs.version.outputs.version }}" \
             --notes "Unsigned manifest attached. Sign it offline (zc-release sign), attach release.json, publish this draft, then upload release.json in /admin › Sites › Releases." \
             manifest.json tools/kiozc-agent/dist/kiozc-agent-* tools/kiozc-agent/dist/SHA256SUMS-*
